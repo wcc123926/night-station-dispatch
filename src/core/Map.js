@@ -33,12 +33,9 @@ export class Map {
         const platform2 = { type: 'platform', x: 40, y: 540, width: 1120, height: 120 };
         this.elements.push(platform1);
         this.elements.push(platform2);
-        this.obstacles.push(platform1);
-        this.obstacles.push(platform2);
 
         const track = { type: 'track', x: 40, y: 360, width: 1120, height: 180 };
         this.elements.push(track);
-        this.obstacles.push(track);
 
         const kiosks = [
             { type: 'kiosk', x: 80, y: 80, width: 60, height: 60, name: '售票厅' },
