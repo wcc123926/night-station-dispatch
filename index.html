@@ -295,24 +295,29 @@
             background: rgba(0, 0, 0, 0.4);
             min-width: 52px;
             text-align: center;
-            animation: pulse-very-slow 2s infinite;
+            animation: pulse-breathe 3s infinite;
         }
 
         .event-timer.warning { 
             color: var(--accent-orange); 
             background: rgba(245, 158, 11, 0.15);
-            animation: pulse-slow 1s infinite;
+            animation: pulse-very-slow 2s infinite;
         }
         .event-timer.danger { 
             color: var(--accent-red); 
             background: rgba(239, 68, 68, 0.2);
-            animation: pulse-medium 0.7s infinite;
+            animation: pulse-slow 1.5s infinite;
+        }
+        .event-timer.urgent { 
+            color: var(--accent-red); 
+            background: rgba(239, 68, 68, 0.25);
+            animation: pulse-medium 1s infinite;
         }
         .event-timer.critical { 
             color: var(--accent-red); 
-            background: rgba(239, 68, 68, 0.3);
-            animation: pulse-fast 0.4s infinite;
-            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+            background: rgba(239, 68, 68, 0.35);
+            animation: pulse-fast 0.5s infinite;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.6);
         }
 
         .event-description {
@@ -648,24 +653,29 @@
             }
         }
 
+        @keyframes pulse-breathe {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.95; transform: scale(1.01); }
+        }
+
         @keyframes pulse-very-slow {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.85; }
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.88; transform: scale(1.02); }
         }
 
         @keyframes pulse-slow {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.7; }
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.78; transform: scale(1.03); }
         }
 
         @keyframes pulse-medium {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.6; }
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.65; transform: scale(1.05); }
         }
 
         @keyframes pulse-fast {
             0%, 100% { opacity: 1; transform: scale(1); }
-            50% { opacity: 0.4; transform: scale(1.08); }
+            50% { opacity: 0.45; transform: scale(1.08); }
         }
 
         @keyframes flashSuccess {
@@ -1535,26 +1545,30 @@
                 const timePercent = timeLeft / config.duration;
                 const urgency = 1 - timePercent;
                 
-                // 计算闪烁频率和强度
+                // 计算闪烁频率和强度 - 渐进式闪烁
                 let blinkIntensity = 1;
                 let blinkSpeed = 1;
                 
                 if (timeLeft <= 5) {
-                    // 5秒内：高频闪烁
-                    blinkIntensity = 0.3;
-                    blinkSpeed = 0.15;
-                } else if (timeLeft <= config.duration * 0.25) {
-                    // 25%时间：快速闪烁
-                    blinkIntensity = 0.5;
-                    blinkSpeed = 0.3;
-                } else if (timeLeft <= config.duration * 0.5) {
-                    // 50%时间：中等闪烁
-                    blinkIntensity = 0.7;
-                    blinkSpeed = 0.5;
+                    // 5秒内：明显高频闪烁
+                    blinkIntensity = 0.4;
+                    blinkSpeed = 0.2;
+                } else if (timeLeft <= 10) {
+                    // 10-5秒：快速闪烁
+                    blinkIntensity = 0.6;
+                    blinkSpeed = 0.4;
+                } else if (timeLeft <= config.duration * 0.3) {
+                    // 30%-10秒：中等闪烁
+                    blinkIntensity = 0.75;
+                    blinkSpeed = 0.7;
+                } else if (timeLeft <= config.duration * 0.6) {
+                    // 60%-30%：轻微闪烁
+                    blinkIntensity = 0.88;
+                    blinkSpeed = 1;
                 } else {
-                        // 正常：轻微闪烁
-                        blinkIntensity = 0.85;
-                        blinkSpeed = 1;
+                    // 60%以上：非常轻微的呼吸效果
+                    blinkIntensity = 0.95;
+                    blinkSpeed = 1.5;
                 }
                 
                 const blinkValue = Math.sin(now / (blinkSpeed * 500)) * 0.5 + 0.5;
@@ -1563,9 +1577,24 @@
                 ctx.save();
                 ctx.globalAlpha = currentOpacity;
                 
-                // 动态呼吸效果
-                const breatheAmplitude = 5 + urgency * 12;
-                const breatheSpeed = 300 - urgency * 200;
+                // 动态呼吸效果 - 随时间推移逐渐增强
+                let breatheAmplitude = 3;
+                let breatheSpeed = 400;
+                
+                if (timeLeft <= 5) {
+                    breatheAmplitude = 10;
+                    breatheSpeed = 200;
+                } else if (timeLeft <= 10) {
+                    breatheAmplitude = 8;
+                    breatheSpeed = 250;
+                } else if (timeLeft <= config.duration * 0.3) {
+                    breatheAmplitude = 6;
+                    breatheSpeed = 300;
+                } else if (timeLeft <= config.duration * 0.6) {
+                    breatheAmplitude = 4;
+                    breatheSpeed = 350;
+                }
+                
                 const breatheOffset = Math.sin(now / breatheSpeed) * breatheAmplitude;
                 const baseRadius = 40;
                 const radius = baseRadius + breatheOffset;
@@ -1825,12 +1854,19 @@
                 let timeClass = '';
                 
                 if (timeLeft <= 5) {
+                    // 5秒内：高频闪烁
                     timeClass = 'critical';
-                } else if (timeLeft <= config.duration * 0.25) {
+                } else if (timeLeft <= 10) {
+                    // 10-5秒：快速闪烁
+                    timeClass = 'urgent';
+                } else if (timeLeft <= config.duration * 0.3) {
+                    // 30%-10秒：中等闪烁
                     timeClass = 'danger';
-                } else if (timeLeft <= config.duration * 0.5) {
+                } else if (timeLeft <= config.duration * 0.6) {
+                    // 60%-30%：轻微闪烁
                     timeClass = 'warning';
                 }
+                // 60%以上：默认呼吸效果（pulse-breathe）
                 
                 html += `
                     <div class="event-item ${event.type}">
