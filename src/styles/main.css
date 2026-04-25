@@ -54,7 +54,7 @@ body {
 /* 顶部状态栏 */
 .hud {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 12px;
     flex-shrink: 0;
 }
@@ -681,6 +681,211 @@ body {
 .start-btn:active, .restart-btn:active {
     transform: translateY(0);
     box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+.start-modal {
+    max-width: 900px;
+    width: 95%;
+    max-height: 95vh;
+    overflow-y: auto;
+    padding: 36px;
+}
+
+.shift-select-title {
+    font-size: 18px;
+    color: var(--text-secondary);
+    margin: 20px 0 16px 0;
+    font-weight: 500;
+    text-align: center;
+}
+
+.shift-cards {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.shift-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    width: 220px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    overflow: hidden;
+    position: relative;
+}
+
+.shift-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.shift-card.selected {
+    border-width: 3px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    transform: translateY(-4px);
+}
+
+.shift-card.selected.morning { border-color: #fbbf24; }
+.shift-card.selected.evening { border-color: #60a5fa; }
+.shift-card.selected.night { border-color: #c084fc; }
+
+.shift-card-header {
+    padding: 16px;
+    text-align: center;
+    position: relative;
+}
+
+.shift-card-header.morning {
+    background: linear-gradient(135deg, rgba(251, 191, 36, 0.2) 0%, rgba(245, 158, 11, 0.1) 100%);
+    border-bottom: 1px solid rgba(251, 191, 36, 0.2);
+}
+
+.shift-card-header.evening {
+    background: linear-gradient(135deg, rgba(96, 165, 250, 0.2) 0%, rgba(59, 130, 246, 0.1) 100%);
+    border-bottom: 1px solid rgba(96, 165, 250, 0.2);
+}
+
+.shift-card-header.night {
+    background: linear-gradient(135deg, rgba(192, 132, 252, 0.2) 0%, rgba(168, 85, 247, 0.1) 100%);
+    border-bottom: 1px solid rgba(192, 132, 252, 0.2);
+}
+
+.shift-icon {
+    font-size: 36px;
+    margin-bottom: 8px;
+}
+
+.shift-name {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.shift-card-body {
+    padding: 12px 16px;
+}
+
+.shift-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    line-height: 1.4;
+}
+
+.shift-features {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.shift-feature {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+}
+
+.feature-label {
+    color: var(--text-secondary);
+}
+
+.feature-value {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.shift-difficulty {
+    padding: 10px 16px;
+    background: rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.difficulty-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+}
+
+.difficulty-bars {
+    display: flex;
+    gap: 4px;
+}
+
+.difficulty-bar {
+    width: 20px;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.15);
+    transition: all 0.3s ease;
+}
+
+.difficulty-bar.active {
+    background: linear-gradient(90deg, var(--accent-green), var(--accent-yellow), var(--accent-red));
+}
+
+.shift-card.selected .difficulty-bar.active {
+    animation: pulse-breathe 2s infinite;
+}
+
+.shift-hud-item {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.shift-value {
+    color: var(--accent-purple);
+}
+
+.shift-value.morning { color: #fbbf24; }
+.shift-value.evening { color: #60a5fa; }
+.shift-value.night { color: #c084fc; }
+
+.end-shift-info {
+    margin-bottom: 12px;
+}
+
+.end-shift-info span {
+    font-size: 16px;
+    font-weight: 600;
+    padding: 6px 16px;
+    border-radius: 20px;
+    display: inline-block;
+}
+
+.end-shift-info span.morning {
+    background: rgba(251, 191, 36, 0.2);
+    color: #fbbf24;
+    border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+.end-shift-info span.evening {
+    background: rgba(96, 165, 250, 0.2);
+    color: #60a5fa;
+    border: 1px solid rgba(96, 165, 250, 0.3);
+}
+
+.end-shift-info span.night {
+    background: rgba(192, 132, 252, 0.2);
+    color: #c084fc;
+    border: 1px solid rgba(192, 132, 252, 0.3);
+}
+
+.grade-message {
+    font-size: 15px;
+    color: var(--text-secondary);
+    margin-bottom: 20px;
+    line-height: 1.5;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
 }
 
 .grade {

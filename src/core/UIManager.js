@@ -15,16 +15,19 @@ export class UIManager {
             healthBarFill: document.getElementById('healthBarFill'),
             timeDisplay: document.getElementById('timeDisplay'),
             eventsDisplay: document.getElementById('eventsDisplay'),
+            shiftDisplay: document.getElementById('shiftDisplay'),
             buffsContainer: document.getElementById('buffsContainer'),
             eventsList: document.getElementById('eventsList'),
             interactionHint: document.getElementById('interactionHint'),
             hintKeyText: document.getElementById('hintKeyText'),
             hintEventName: document.getElementById('hintEventName'),
             endReason: document.getElementById('endReason'),
+            endShiftDisplay: document.getElementById('endShiftDisplay'),
             endDamageSource: document.getElementById('endDamageSource'),
             timeoutDetails: document.getElementById('timeoutDetails'),
             timeoutList: document.getElementById('timeoutList'),
             finalGrade: document.getElementById('finalGrade'),
+            gradeMessage: document.getElementById('gradeMessage'),
             finalScore: document.getElementById('finalScore'),
             eventsHandled: document.getElementById('eventsHandled'),
             eventsTimedOut: document.getElementById('eventsTimedOut'),
@@ -81,6 +84,12 @@ export class UIManager {
         this.updateHealthDisplay(gameState.health, gameState.maxHealth);
         this.elements.timeDisplay.textContent = this.formatTime(gameState.timeLeft);
         this.elements.eventsDisplay.textContent = gameState.events.length;
+        
+        if (gameState.shift && this.elements.shiftDisplay) {
+            this.elements.shiftDisplay.textContent = gameState.shift.name;
+            this.elements.shiftDisplay.className = 'value shift-value';
+            this.elements.shiftDisplay.classList.add(gameState.shift.id);
+        }
         
         if (gameState.activeBuffs) {
             this.updateBuffsDisplay(gameState.activeBuffs);
@@ -288,6 +297,12 @@ export class UIManager {
             this.elements.finalHealth.textContent = `${Math.floor(gameState.health || 0)}/${gameState.maxHealth || 100}`;
         }
         
+        if (gameState.shift && this.elements.endShiftDisplay) {
+            this.elements.endShiftDisplay.textContent = gameState.shift.displayName;
+            this.elements.endShiftDisplay.className = '';
+            this.elements.endShiftDisplay.classList.add(gameState.shift.id);
+        }
+        
         if (this.elements.endDamageSource) {
             if (reason === 'health' && gameState.damageSource) {
                 const damageSourceText = this.getDamageSourceText(gameState.damageSource);
@@ -308,6 +323,11 @@ export class UIManager {
 
         this.elements.finalGrade.textContent = grade;
         this.elements.finalGrade.className = `grade ${grade}`;
+        
+        if (gameState.shift && gameState.shift.gradeMessages && this.elements.gradeMessage) {
+            const gradeMessage = gameState.shift.gradeMessages[grade] || gameState.shift.gradeMessages.F;
+            this.elements.gradeMessage.textContent = gradeMessage;
+        }
     }
 
     updateTimeoutDetails(gameState) {

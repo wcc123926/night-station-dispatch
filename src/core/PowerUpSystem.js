@@ -1,12 +1,18 @@
 import { CONFIG, POWERUP_TYPES } from '../config/config.js';
 
 export class PowerupSystem {
-    constructor(map, trapSystem) {
+    constructor(map, trapSystem, gameConfig = {}) {
         this.map = map;
         this.trapSystem = trapSystem;
         this.powerups = [];
         this.lastSpawn = 0;
         this.pickupCallbacks = [];
+        this.setConfig(gameConfig);
+    }
+
+    setConfig(gameConfig = {}) {
+        this.powerupSpawnInterval = gameConfig.POWERUP_SPAWN_INTERVAL || 15000;
+        this.maxPowerups = gameConfig.MAX_POWERUPS || CONFIG.MAX_POWERUPS;
     }
 
     reset() {
@@ -17,8 +23,8 @@ export class PowerupSystem {
     spawnPowerups() {
         const now = Date.now();
         
-        if (now - this.lastSpawn >= CONFIG.POWERUP_SPAWN_INTERVAL && 
-            this.powerups.length < CONFIG.MAX_POWERUPS) {
+        if (now - this.lastSpawn >= this.powerupSpawnInterval && 
+            this.powerups.length < this.maxPowerups) {
             
             this.spawnRandomPowerup();
             this.lastSpawn = now;

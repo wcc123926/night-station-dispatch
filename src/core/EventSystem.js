@@ -1,11 +1,17 @@
 import { CONFIG, EVENT_TYPES } from '../config/config.js';
 
 export class EventSystem {
-    constructor(map, trapSystem) {
+    constructor(map, trapSystem, gameConfig = {}) {
         this.map = map;
         this.trapSystem = trapSystem;
         this.events = [];
         this.lastEventSpawn = 0;
+        this.setConfig(gameConfig);
+    }
+
+    setConfig(gameConfig = {}) {
+        this.eventSpawnInterval = gameConfig.EVENT_SPAWN_INTERVAL || 5000;
+        this.maxEvents = gameConfig.MAX_EVENTS || 5;
     }
 
     reset() {
@@ -16,8 +22,8 @@ export class EventSystem {
     spawnEvents() {
         const now = Date.now();
         
-        if (now - this.lastEventSpawn >= CONFIG.EVENT_SPAWN_INTERVAL && 
-            this.events.length < CONFIG.MAX_EVENTS) {
+        if (now - this.lastEventSpawn >= this.eventSpawnInterval && 
+            this.events.length < this.maxEvents) {
             
             this.spawnRandomEvent();
             this.lastEventSpawn = now;
