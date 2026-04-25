@@ -11,368 +11,656 @@
             box-sizing: border-box;
         }
 
+        :root {
+            --primary-gradient: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            --panel-bg: rgba(255, 255, 255, 0.08);
+            --panel-border: rgba(255, 255, 255, 0.15);
+            --text-primary: #e2e8f0;
+            --text-secondary: #a0aec0;
+            --accent-yellow: #fbbf24;
+            --accent-green: #10b981;
+            --accent-red: #ef4444;
+            --accent-blue: #60a5fa;
+            --accent-orange: #f59e0b;
+            --accent-purple: #c084fc;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
         body {
             font-family: 'Microsoft YaHei', 'Segoe UI', sans-serif;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            background: var(--primary-gradient);
             min-height: 100vh;
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 20px;
-            color: #fff;
+            padding: 24px;
+            color: var(--text-primary);
+            overflow: hidden;
         }
 
+        /* 主游戏容器 */
         .game-container {
             display: flex;
-            gap: 20px;
-            max-width: 1400px;
+            gap: 24px;
+            max-width: 1440px;
             width: 100%;
+            height: calc(100vh - 48px);
+            max-height: 900px;
         }
 
+        /* 左侧游戏区域 */
         .game-wrapper {
             flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
             position: relative;
+            min-width: 0;
         }
 
-        #gameCanvas {
-            background: #2d3a4a;
-            border: 4px solid #4a5568;
-            border-radius: 8px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-            display: block;
-        }
-
+        /* 顶部状态栏 */
         .hud {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 10px;
-            margin-bottom: 15px;
+            gap: 16px;
+            flex-shrink: 0;
         }
 
         .hud-item {
-            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 8px;
-            padding: 12px 16px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 14px 20px;
             text-align: center;
-            backdrop-filter: blur(10px);
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .hud-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
         }
 
         .hud-item h4 {
             font-size: 12px;
-            color: #a0aec0;
-            margin-bottom: 4px;
-            font-weight: normal;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
         }
 
         .hud-item .value {
-            font-size: 20px;
-            font-weight: bold;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
         }
 
-        .score-value { color: #fbbf24; }
-        .safety-value { color: #10b981; }
-        .safety-value.warning { color: #f59e0b; }
-        .safety-value.danger { color: #ef4444; }
-        .time-value { color: #60a5fa; }
-        .events-value { color: #c084fc; }
+        .score-value { color: var(--accent-yellow); }
+        .safety-value { color: var(--accent-green); }
+        .safety-value.warning { color: var(--accent-orange); }
+        .safety-value.danger { color: var(--accent-red); animation: pulse-slow 1.5s infinite; }
+        .time-value { color: var(--accent-blue); }
+        .events-value { color: var(--accent-purple); }
 
+        /* 游戏画布容器 */
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            min-height: 0;
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+            background: #1a202c;
+            display: block;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* 交互提示 - 放在画布顶部，不遮挡主要游戏区域 */
+        .interaction-hint {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.7) 100%);
+            color: #fff;
+            padding: 12px 28px;
+            border-radius: 24px;
+            border: 2px solid var(--accent-yellow);
+            text-align: center;
+            z-index: 100;
+            animation: slideDown 0.3s ease;
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(8px);
+        }
+
+        .interaction-hint h4 {
+            font-size: 14px;
+            margin-bottom: 2px;
+            color: var(--accent-yellow);
+            font-weight: 600;
+        }
+
+        .interaction-hint p {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* 底部操作提示 */
         .controls-hint {
-            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 8px;
-            padding: 15px;
-            margin-top: 15px;
-            backdrop-filter: blur(10px);
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 16px 20px;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow-sm);
+            flex-shrink: 0;
         }
 
         .controls-hint h4 {
             font-size: 13px;
-            color: #a0aec0;
-            margin-bottom: 10px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            font-weight: 500;
         }
 
         .keys {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 10px;
         }
 
         .key {
-            background: rgba(255,255,255,0.1);
-            border: 1px solid rgba(255,255,255,0.3);
-            border-radius: 4px;
-            padding: 6px 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 8px 14px;
             font-size: 12px;
-            color: #e2e8f0;
+            color: var(--text-primary);
+            transition: all 0.2s ease;
+        }
+
+        .key:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-1px);
         }
 
         .key strong {
-            color: #fbbf24;
+            color: var(--accent-yellow);
+            font-weight: 600;
         }
 
+        /* 右侧面板 */
         .sidebar {
-            width: 320px;
+            width: 340px;
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            gap: 20px;
+            flex-shrink: 0;
         }
 
         .panel {
-            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 12px;
-            padding: 16px;
-            backdrop-filter: blur(10px);
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow-sm);
         }
 
         .panel h3 {
             font-size: 16px;
-            margin-bottom: 12px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
         }
 
         .active-events-list {
-            max-height: 300px;
+            max-height: 380px;
             overflow-y: auto;
+            padding-right: 4px;
         }
 
+        /* 事件项 - 增强视觉效果 */
         .event-item {
-            background: rgba(0,0,0,0.3);
-            border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 8px;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
             border-left: 4px solid #4a5568;
             transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .event-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
         }
 
         .event-item:hover {
-            background: rgba(0,0,0,0.5);
-            transform: translateX(2px);
+            background: rgba(0, 0, 0, 0.5);
+            transform: translateX(4px);
+            box-shadow: -4px 0 16px rgba(0, 0, 0, 0.2);
         }
 
-        .event-item.congestion { border-left-color: #f59e0b; }
-        .event-item.malfunction { border-left-color: #ef4444; }
-        .event-item.lost-item { border-left-color: #10b981; }
-        .event-item.train-arrival { border-left-color: #60a5fa; }
+        .event-item:hover::before {
+            opacity: 1;
+        }
+
+        .event-item.congestion { border-left-color: var(--accent-orange); }
+        .event-item.malfunction { border-left-color: var(--accent-red); }
+        .event-item.lost-item { border-left-color: var(--accent-green); }
+        .event-item.train-arrival { border-left-color: var(--accent-blue); }
 
         .event-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
         }
 
         .event-name {
-            font-weight: bold;
-            font-size: 13px;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         .event-timer {
-            font-size: 12px;
-            font-weight: bold;
-            padding: 2px 8px;
-            border-radius: 4px;
-            background: rgba(0,0,0,0.3);
+            font-size: 13px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.4);
+            min-width: 52px;
+            text-align: center;
         }
 
-        .event-timer.warning { color: #f59e0b; background: rgba(245,158,11,0.2); }
-        .event-timer.danger { color: #ef4444; background: rgba(239,68,68,0.2); animation: pulse 1s infinite; }
+        .event-timer.warning { 
+            color: var(--accent-orange); 
+            background: rgba(245, 158, 11, 0.15);
+            animation: pulse-slow 1s infinite;
+        }
+        .event-timer.danger { 
+            color: var(--accent-red); 
+            background: rgba(239, 68, 68, 0.2);
+            animation: pulse-fast 0.6s infinite;
+        }
 
         .event-description {
-            font-size: 11px;
-            color: #a0aec0;
-            margin-bottom: 6px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            line-height: 1.5;
         }
 
         .event-points {
-            font-size: 11px;
-            color: #fbbf24;
+            font-size: 12px;
+            color: var(--accent-yellow);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 4px;
         }
 
-        .interaction-hint {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(0,0,0,0.8);
-            color: #fff;
-            padding: 20px 30px;
-            border-radius: 12px;
-            border: 2px solid #fbbf24;
-            text-align: center;
-            z-index: 100;
-            animation: fadeIn 0.3s ease;
+        .event-points::before {
+            content: '✨';
+            font-size: 10px;
         }
 
-        .interaction-hint h4 {
-            font-size: 16px;
+        /* 事件说明面板 */
+        .event-guide {
+            line-height: 2;
+        }
+
+        .event-guide-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.2);
             margin-bottom: 8px;
-            color: #fbbf24;
+            transition: background 0.2s ease;
         }
 
-        .interaction-hint p {
-            font-size: 13px;
-            color: #a0aec0;
+        .event-guide-item:last-child {
+            margin-bottom: 0;
         }
 
+        .event-guide-item:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .event-guide-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .event-guide-icon.congestion { background: rgba(245, 158, 11, 0.2); }
+        .event-guide-icon.malfunction { background: rgba(239, 68, 68, 0.2); }
+        .event-guide-icon.lost-item { background: rgba(16, 185, 129, 0.2); }
+        .event-guide-icon.train-arrival { background: rgba(96, 165, 250, 0.2); }
+
+        .event-guide-text {
+            flex: 1;
+            font-size: 12px;
+            color: var(--text-primary);
+        }
+
+        .event-guide-meta {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .event-guide-points {
+            color: var(--accent-yellow);
+            font-weight: 600;
+        }
+
+        /* 通知弹窗 - 放在右上角，不遮挡游戏主要内容 */
         .notification {
             position: fixed;
-            top: 20px;
-            right: 20px;
-            background: rgba(0,0,0,0.9);
+            top: 24px;
+            right: 24px;
+            background: linear-gradient(135deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.85) 100%);
             color: #fff;
-            padding: 15px 25px;
-            border-radius: 8px;
-            border-left: 4px solid #10b981;
-            z-index: 1000;
-            animation: slideIn 0.3s ease;
-            max-width: 300px;
+            padding: 16px 24px;
+            border-radius: 12px;
+            border-left: 4px solid var(--accent-green);
+            z-index: 2000;
+            animation: slideInRight 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            max-width: 320px;
+            box-shadow: var(--shadow-lg);
+            backdrop-filter: blur(12px);
         }
 
-        .notification.success { border-left-color: #10b981; }
-        .notification.warning { border-left-color: #f59e0b; }
-        .notification.danger { border-left-color: #ef4444; }
-        .notification.info { border-left-color: #60a5fa; }
+        .notification.success { border-left-color: var(--accent-green); }
+        .notification.warning { border-left-color: var(--accent-orange); }
+        .notification.danger { border-left-color: var(--accent-red); }
+        .notification.info { border-left-color: var(--accent-blue); }
 
         .notification h4 {
             font-size: 14px;
             margin-bottom: 4px;
+            font-weight: 600;
         }
 
         .notification p {
             font-size: 12px;
-            color: #a0aec0;
+            color: var(--text-secondary);
         }
 
+        /* 覆盖层 - 开始/结束界面 */
         .overlay {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0,0,0,0.8);
+            background: rgba(0, 0, 0, 0.75);
             display: flex;
             justify-content: center;
             align-items: center;
-            z-index: 1000;
-            backdrop-filter: blur(5px);
+            z-index: 3000;
+            backdrop-filter: blur(8px);
         }
 
         .modal {
-            background: linear-gradient(135deg, #2d3a4a 0%, #1a202c 100%);
-            border: 2px solid #4a5568;
-            border-radius: 16px;
-            padding: 40px;
+            background: linear-gradient(145deg, #2d3a4a 0%, #1a202c 100%);
+            border: 2px solid var(--panel-border);
+            border-radius: 24px;
+            padding: 48px;
             text-align: center;
-            max-width: 500px;
+            max-width: 540px;
             width: 90%;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-            animation: scaleIn 0.3s ease;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+            animation: scaleIn 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .modal::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple), var(--accent-yellow));
         }
 
         .modal h1 {
-            font-size: 32px;
-            margin-bottom: 10px;
-            background: linear-gradient(90deg, #fbbf24, #f59e0b);
+            font-size: 36px;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, var(--accent-yellow), var(--accent-orange));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
+            font-weight: 700;
         }
 
         .modal h2 {
-            font-size: 24px;
-            margin-bottom: 20px;
-            color: #e2e8f0;
+            font-size: 22px;
+            margin-bottom: 24px;
+            color: var(--text-primary);
+            font-weight: 500;
         }
 
         .modal .subtitle {
             font-size: 14px;
-            color: #a0aec0;
-            margin-bottom: 30px;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
         }
 
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
-            margin-bottom: 30px;
+            gap: 16px;
+            margin-bottom: 32px;
         }
 
         .stat-item {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 10px;
-            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 18px 16px;
+            transition: all 0.2s ease;
+        }
+
+        .stat-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-2px);
         }
 
         .stat-item h4 {
             font-size: 12px;
-            color: #a0aec0;
-            margin-bottom: 4px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            font-weight: 500;
         }
 
         .stat-item .stat-value {
-            font-size: 24px;
-            font-weight: bold;
+            font-size: 28px;
+            font-weight: 700;
         }
 
         .start-btn, .restart-btn {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            background: linear-gradient(135deg, var(--accent-orange) 0%, #d97706 100%);
             color: #fff;
             border: none;
-            padding: 15px 40px;
+            padding: 16px 48px;
             font-size: 16px;
-            font-weight: bold;
-            border-radius: 8px;
+            font-weight: 600;
+            border-radius: 12px;
             cursor: pointer;
             transition: all 0.3s ease;
             font-family: inherit;
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.3);
+            letter-spacing: 0.5px;
         }
 
         .start-btn:hover, .restart-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 30px rgba(245,158,11,0.3);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 28px rgba(245, 158, 11, 0.4);
         }
 
         .start-btn:active, .restart-btn:active {
             transform: translateY(0);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
         }
 
         .grade {
-            font-size: 60px;
-            font-weight: bold;
-            margin: 20px 0;
+            font-size: 72px;
+            font-weight: 800;
+            margin: 16px 0;
+            text-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
         }
 
-        .grade.A { color: #10b981; }
-        .grade.B { color: #60a5fa; }
-        .grade.C { color: #fbbf24; }
-        .grade.D { color: #f59e0b; }
-        .grade.F { color: #ef4444; }
+        .grade.A { color: var(--accent-green); text-shadow: 0 4px 20px rgba(16, 185, 129, 0.4); }
+        .grade.B { color: var(--accent-blue); text-shadow: 0 4px 20px rgba(96, 165, 250, 0.4); }
+        .grade.C { color: var(--accent-yellow); text-shadow: 0 4px 20px rgba(251, 191, 36, 0.4); }
+        .grade.D { color: var(--accent-orange); text-shadow: 0 4px 20px rgba(245, 158, 11, 0.4); }
+        .grade.F { color: var(--accent-red); text-shadow: 0 4px 20px rgba(239, 68, 68, 0.4); }
 
+        /* 游戏说明面板 */
+        .game-info {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            padding: 20px 24px;
+            margin: 24px 0;
+            text-align: left;
+        }
+
+        .game-info h4 {
+            font-size: 14px;
+            color: var(--accent-yellow);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .game-info ul {
+            list-style: none;
+        }
+
+        .game-info li {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            padding-left: 20px;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        .game-info li::before {
+            content: '•';
+            position: absolute;
+            left: 6px;
+            color: var(--accent-yellow);
+            font-weight: bold;
+        }
+
+        .game-info strong {
+            color: var(--accent-yellow);
+            font-weight: 600;
+        }
+
+        /* 动画定义 */
         @keyframes fadeIn {
             from { opacity: 0; }
             to { opacity: 1; }
         }
 
-        @keyframes slideIn {
-            from { transform: translateX(100%); opacity: 0; }
-            to { transform: translateX(0); opacity: 1; }
+        @keyframes slideInRight {
+            from { 
+                transform: translateX(100%); 
+                opacity: 0; 
+            }
+            to { 
+                transform: translateX(0); 
+                opacity: 1; 
+            }
+        }
+
+        @keyframes slideDown {
+            from { 
+                transform: translateX(-50%) translateY(-20px); 
+                opacity: 0; 
+            }
+            to { 
+                transform: translateX(-50%) translateY(0); 
+                opacity: 1; 
+            }
         }
 
         @keyframes scaleIn {
-            from { transform: scale(0.9); opacity: 0; }
-            to { transform: scale(1); opacity: 1; }
+            from { 
+                transform: scale(0.9); 
+                opacity: 0; 
+            }
+            to { 
+                transform: scale(1); 
+                opacity: 1; 
+            }
         }
 
-        @keyframes pulse {
+        @keyframes pulse-slow {
             0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
+            50% { opacity: 0.6; }
+        }
+
+        @keyframes pulse-fast {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.05); }
+        }
+
+        @keyframes flashSuccess {
+            0% { opacity: 0; }
+            40% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes flashDanger {
+            0% { opacity: 0; }
+            40% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
         }
 
         .hidden {
@@ -386,49 +674,53 @@
             width: 100%;
             height: 100%;
             pointer-events: none;
-            z-index: 999;
+            z-index: 1500;
             opacity: 0;
         }
 
         .screen-flash.success {
-            background: radial-gradient(circle, rgba(16,185,129,0.3) 0%, transparent 70%);
-            animation: flashSuccess 0.5s ease;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, transparent 60%);
+            animation: flashSuccess 0.6s ease;
         }
 
         .screen-flash.danger {
-            background: radial-gradient(circle, rgba(239,68,68,0.3) 0%, transparent 70%);
-            animation: flashDanger 0.5s ease;
-        }
-
-        @keyframes flashSuccess {
-            0% { opacity: 0; }
-            50% { opacity: 1; }
-            100% { opacity: 0; }
-        }
-
-        @keyframes flashDanger {
-            0% { opacity: 0; }
-            50% { opacity: 1; }
-            100% { opacity: 0; }
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.3) 0%, transparent 60%);
+            animation: flashDanger 0.6s ease;
         }
 
         /* 滚动条样式 */
         ::-webkit-scrollbar {
-            width: 6px;
+            width: 8px;
         }
 
         ::-webkit-scrollbar-track {
-            background: rgba(0,0,0,0.2);
-            border-radius: 3px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
         }
 
         ::-webkit-scrollbar-thumb {
-            background: rgba(255,255,255,0.3);
-            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 4px;
+            transition: background 0.2s ease;
         }
 
         ::-webkit-scrollbar-thumb:hover {
-            background: rgba(255,255,255,0.5);
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        /* 无障碍 - 高对比度模式支持 */
+        @media (prefers-contrast: high) {
+            .hud-item, .panel, .controls-hint {
+                border-width: 2px;
+            }
+        }
+
+        /* 减少动画 - 尊重用户偏好 */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
         }
     </style>
 </head>
@@ -452,15 +744,15 @@
                 </div>
             </div>
 
-            <div class="controls-hint" style="text-align: left; margin: 20px 0;">
-                <h4>游戏说明</h4>
-                <div style="font-size: 12px; color: #a0aec0; line-height: 1.8;">
-                    <p>• 使用 <strong style="color: #fbbf24;">WASD</strong> 或 <strong style="color: #fbbf24;">方向键</strong> 移动值班员</p>
-                    <p>• 靠近事件后按 <strong style="color: #fbbf24;">E</strong> 或 <strong style="color: #fbbf24;">空格键</strong> 处理</p>
-                    <p>• 及时处理事件获得 <strong style="color: #fbbf24;">分数</strong></p>
-                    <p>• 超时会扣除 <strong style="color: #ef4444;">安全值</strong></p>
-                    <p>• 安全值归零或时间结束则游戏结束</p>
-                </div>
+            <div class="game-info">
+                <h4>📖 游戏说明</h4>
+                <ul>
+                    <li>使用 <strong>WASD</strong> 或 <strong>方向键</strong> 移动值班员</li>
+                    <li>靠近事件后按 <strong>E</strong> 或 <strong>空格键</strong> 处理</li>
+                    <li>及时处理事件获得 <strong>分数</strong></li>
+                    <li>超时会扣除 <strong>安全值</strong></li>
+                    <li>安全值归零或时间结束则游戏结束</li>
+                </ul>
             </div>
 
             <button class="start-btn" onclick="startGame()">开始值班</button>
@@ -486,7 +778,7 @@
                 </div>
                 <div class="stat-item">
                     <h4>超时事件</h4>
-                    <div class="stat-value" style="color: #ef4444;" id="eventsTimedOut">0</div>
+                    <div class="stat-value" style="color: var(--accent-red);" id="eventsTimedOut">0</div>
                 </div>
                 <div class="stat-item">
                     <h4>剩余安全值</h4>
@@ -500,7 +792,9 @@
 
     <!-- 游戏主界面 -->
     <div id="gameScreen" class="game-container hidden">
+        <!-- 左侧游戏区域 -->
         <div class="game-wrapper">
+            <!-- 顶部状态栏 -->
             <div class="hud">
                 <div class="hud-item">
                     <h4>💰 分数</h4>
@@ -520,10 +814,20 @@
                 </div>
             </div>
 
-            <canvas id="gameCanvas" width="800" height="600"></canvas>
+            <!-- 游戏画布 -->
+            <div class="canvas-container">
+                <canvas id="gameCanvas" width="800" height="600"></canvas>
+                
+                <!-- 交互提示 - 放在顶部，不遮挡地图 -->
+                <div id="interactionHint" class="interaction-hint hidden">
+                    <h4>按 E 或 空格键 处理</h4>
+                    <p id="hintEventName">事件名称</p>
+                </div>
+            </div>
 
+            <!-- 底部操作提示 -->
             <div class="controls-hint">
-                <h4>操作提示</h4>
+                <h4>🎮 操作提示</h4>
                 <div class="keys">
                     <span class="key"><strong>W/↑</strong> 上</span>
                     <span class="key"><strong>S/↓</strong> 下</span>
@@ -534,30 +838,52 @@
             </div>
         </div>
 
+        <!-- 右侧面板 -->
         <div class="sidebar">
+            <!-- 当前事件面板 -->
             <div class="panel">
                 <h3>📋 当前事件</h3>
                 <div class="active-events-list" id="eventsList">
-                    <p style="color: #a0aec0; font-size: 12px; text-align: center; padding: 20px;">
-                        暂无待处理事件
+                    <p style="color: var(--text-secondary); font-size: 13px; text-align: center; padding: 30px;">
+                        🎯 暂无待处理事件
                     </p>
                 </div>
             </div>
 
+            <!-- 事件说明面板 -->
             <div class="panel">
                 <h3>📖 事件说明</h3>
-                <div style="font-size: 12px; color: #a0aec0; line-height: 2;">
-                    <p><span style="color: #f59e0b;">🟡</span> <strong>乘客拥堵</strong> - 10秒 | +10分</p>
-                    <p><span style="color: #ef4444;">🔴</span> <strong>设备故障</strong> - 15秒 | +20分</p>
-                    <p><span style="color: #10b981;">🟢</span> <strong>遗失物品</strong> - 12秒 | +15分</p>
-                    <p><span style="color: #60a5fa;">🔵</span> <strong>列车到站</strong> - 8秒 | +25分</p>
+                <div class="event-guide">
+                    <div class="event-guide-item">
+                        <div class="event-guide-icon congestion">👥</div>
+                        <div class="event-guide-text">
+                            <div>乘客拥堵</div>
+                            <div class="event-guide-meta">10秒 | <span class="event-guide-points">+10分</span></div>
+                        </div>
+                    </div>
+                    <div class="event-guide-item">
+                        <div class="event-guide-icon malfunction">⚠️</div>
+                        <div class="event-guide-text">
+                            <div>设备故障</div>
+                            <div class="event-guide-meta">15秒 | <span class="event-guide-points">+20分</span></div>
+                        </div>
+                    </div>
+                    <div class="event-guide-item">
+                        <div class="event-guide-icon lost-item">📦</div>
+                        <div class="event-guide-text">
+                            <div>遗失物品</div>
+                            <div class="event-guide-meta">12秒 | <span class="event-guide-points">+15分</span></div>
+                        </div>
+                    </div>
+                    <div class="event-guide-item">
+                        <div class="event-guide-icon train-arrival">🚄</div>
+                        <div class="event-guide-text">
+                            <div>列车到站</div>
+                            <div class="event-guide-meta">8秒 | <span class="event-guide-points">+25分</span></div>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-
-        <div id="interactionHint" class="interaction-hint hidden">
-            <h4>按 E 或 空格键 处理</h4>
-            <p id="hintEventName">事件名称</p>
         </div>
     </div>
 
@@ -569,11 +895,11 @@
             PLAYER_SIZE: 30,
             PLAYER_SPEED: 4,
             TILE_SIZE: 40,
-            GAME_DURATION: 300, // 5分钟
+            GAME_DURATION: 300,
             INITIAL_SAFETY: 100,
             EVENT_SPAWN_INTERVAL: 4000,
             MAX_EVENTS: 6,
-            INTERACTION_DISTANCE: 60,
+            INTERACTION_DISTANCE: 70,
         };
 
         // 事件类型配置
@@ -643,6 +969,9 @@
 
         // Canvas 和 Context
         let canvas, ctx;
+        let canvasScale = 1;
+        let canvasOffsetX = 0;
+        let canvasOffsetY = 0;
 
         // 初始化
         function init() {
@@ -651,13 +980,41 @@
             
             generateMap();
             setupEventListeners();
+            setupCanvasResize();
+        }
+
+        // 设置画布自适应
+        function setupCanvasResize() {
+            const container = canvas.parentElement;
+            
+            function resizeCanvas() {
+                const containerRect = container.getBoundingClientRect();
+                const aspectRatio = CONFIG.CANVAS_WIDTH / CONFIG.CANVAS_HEIGHT;
+                
+                let displayWidth = containerRect.width;
+                let displayHeight = displayWidth / aspectRatio;
+                
+                if (displayHeight > containerRect.height) {
+                    displayHeight = containerRect.height;
+                    displayWidth = displayHeight * aspectRatio;
+                }
+                
+                canvas.style.width = displayWidth + 'px';
+                canvas.style.height = displayHeight + 'px';
+                
+                canvasScale = displayWidth / CONFIG.CANVAS_WIDTH;
+                canvasOffsetX = (containerRect.width - displayWidth) / 2;
+                canvasOffsetY = (containerRect.height - displayHeight) / 2;
+            }
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
         }
 
         // 生成地图
         function generateMap() {
             mapElements = [];
             
-            // 墙壁
             for (let x = 0; x < CONFIG.CANVAS_WIDTH; x += CONFIG.TILE_SIZE) {
                 mapElements.push({ type: 'wall', x: x, y: 0, width: CONFIG.TILE_SIZE, height: CONFIG.TILE_SIZE });
                 mapElements.push({ type: 'wall', x: x, y: CONFIG.CANVAS_HEIGHT - CONFIG.TILE_SIZE, width: CONFIG.TILE_SIZE, height: CONFIG.TILE_SIZE });
@@ -667,20 +1024,16 @@
                 mapElements.push({ type: 'wall', x: CONFIG.CANVAS_WIDTH - CONFIG.TILE_SIZE, y: y, width: CONFIG.TILE_SIZE, height: CONFIG.TILE_SIZE });
             }
 
-            // 站台
             mapElements.push({ type: 'platform', x: 40, y: 160, width: 720, height: 80 });
             mapElements.push({ type: 'platform', x: 40, y: 360, width: 720, height: 80 });
 
-            // 轨道
             mapElements.push({ type: 'track', x: 40, y: 240, width: 720, height: 120 });
 
-            // 服务设施
             mapElements.push({ type: 'kiosk', x: 80, y: 80, width: 60, height: 60, name: '售票厅' });
             mapElements.push({ type: 'kiosk', x: 660, y: 80, width: 60, height: 60, name: '服务台' });
             mapElements.push({ type: 'kiosk', x: 80, y: 480, width: 60, height: 60, name: '便利店' });
             mapElements.push({ type: 'kiosk', x: 660, y: 480, width: 60, height: 60, name: '出口' });
 
-            // 座位
             for (let i = 0; i < 4; i++) {
                 mapElements.push({ type: 'seat', x: 200 + i * 120, y: 100, width: 40, height: 40 });
                 mapElements.push({ type: 'seat', x: 200 + i * 120, y: 480, width: 40, height: 40 });
@@ -732,7 +1085,6 @@
             updateHUD();
             gameLoop();
             
-            // 开始计时
             setInterval(() => {
                 if (gameState.isRunning) {
                     gameState.timeLeft--;
@@ -763,19 +1115,10 @@
 
         // 更新游戏状态
         function update() {
-            // 更新玩家移动
             updatePlayerMovement();
-
-            // 生成新事件
             spawnEvents();
-
-            // 更新事件
             updateEvents();
-
-            // 更新粒子
             updateParticles();
-
-            // 检查交互
             checkInteraction();
         }
 
@@ -808,7 +1151,6 @@
                 const newX = player.x + dx;
                 const newY = player.y + dy;
 
-                // 边界检查
                 if (newX > CONFIG.PLAYER_SIZE && newX < CONFIG.CANVAS_WIDTH - CONFIG.PLAYER_SIZE) {
                     player.x = newX;
                 }
@@ -816,7 +1158,6 @@
                     player.y = newY;
                 }
 
-                // 动画帧
                 player.frame = (player.frame + 0.15) % 4;
             }
         }
@@ -839,14 +1180,13 @@
             const type = types[Math.floor(Math.random() * types.length)];
             const eventConfig = EVENT_TYPES[type];
 
-            // 在有效区域随机生成位置
             const areas = [
-                { x: 100, y: 180, w: 600, h: 60 },  // 上层站台
-                { x: 100, y: 380, w: 600, h: 60 },  // 下层站台
-                { x: 100, y: 80, w: 200, h: 60 },   // 左上区域
-                { x: 500, y: 80, w: 200, h: 60 },   // 右上区域
-                { x: 100, y: 480, w: 200, h: 60 },  // 左下区域
-                { x: 500, y: 480, w: 200, h: 60 }   // 右下区域
+                { x: 100, y: 180, w: 600, h: 60 },
+                { x: 100, y: 380, w: 600, h: 60 },
+                { x: 100, y: 80, w: 200, h: 60 },
+                { x: 500, y: 80, w: 200, h: 60 },
+                { x: 100, y: 480, w: 200, h: 60 },
+                { x: 500, y: 480, w: 200, h: 60 }
             ];
 
             const area = areas[Math.floor(Math.random() * areas.length)];
@@ -878,7 +1218,6 @@
                 event.lastTick = now;
 
                 if (event.timeLeft <= 0) {
-                    // 事件超时
                     gameState.safety -= event.config.safetyDeduct;
                     gameState.eventsTimedOut++;
                     
@@ -941,12 +1280,10 @@
                 );
                 
                 if (dist <= CONFIG.INTERACTION_DISTANCE) {
-                    // 处理事件成功
                     gameState.events.splice(i, 1);
                     gameState.score += event.config.points;
                     gameState.eventsHandled++;
                     
-                    // 创建粒子效果
                     createParticles(event.x, event.y, event.config.color);
                     
                     showNotification('success', `事件处理成功: ${event.config.name}`, `+${event.config.points} 分`);
@@ -961,13 +1298,15 @@
 
         // 创建粒子效果
         function createParticles(x, y, color) {
-            for (let i = 0; i < 20; i++) {
+            for (let i = 0; i < 30; i++) {
+                const angle = (Math.PI * 2 * i) / 30;
+                const speed = 2 + Math.random() * 4;
                 gameState.particles.push({
                     x: x,
                     y: y,
-                    vx: (Math.random() - 0.5) * 8,
-                    vy: (Math.random() - 0.5) * 8,
-                    size: Math.random() * 6 + 2,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: 3 + Math.random() * 5,
                     color: color,
                     life: 1
                 });
@@ -979,7 +1318,7 @@
             gameState.particles = gameState.particles.filter(p => {
                 p.x += p.vx;
                 p.y += p.vy;
-                p.life -= 0.02;
+                p.life -= 0.015;
                 p.vx *= 0.98;
                 p.vy *= 0.98;
                 return p.life > 0;
@@ -988,20 +1327,29 @@
 
         // 渲染
         function render() {
-            // 清除画布
-            ctx.fillStyle = '#1a202c';
+            ctx.clearRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
+
+            ctx.fillStyle = '#0f1419';
             ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
 
-            // 绘制地图
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < CONFIG.CANVAS_WIDTH; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, CONFIG.CANVAS_HEIGHT);
+                ctx.stroke();
+            }
+            for (let y = 0; y < CONFIG.CANVAS_HEIGHT; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(CONFIG.CANVAS_WIDTH, y);
+                ctx.stroke();
+            }
+
             renderMap();
-
-            // 绘制事件
             renderEvents();
-
-            // 绘制玩家
             renderPlayer();
-
-            // 绘制粒子
             renderParticles();
         }
 
@@ -1012,20 +1360,38 @@
                 
                 switch (element.type) {
                     case 'wall':
-                        ctx.fillStyle = '#4a5568';
+                        const wallGradient = ctx.createLinearGradient(
+                            element.x, element.y, 
+                            element.x + element.width, element.y + element.height
+                        );
+                        wallGradient.addColorStop(0, '#3d4a5c');
+                        wallGradient.addColorStop(1, '#2d3a4a');
+                        ctx.fillStyle = wallGradient;
                         ctx.fillRect(element.x, element.y, element.width, element.height);
-                        ctx.strokeStyle = '#2d3a4a';
+                        ctx.strokeStyle = '#1a202c';
                         ctx.lineWidth = 1;
                         ctx.strokeRect(element.x, element.y, element.width, element.height);
+                        
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+                        ctx.setLineDash([4, 4]);
+                        ctx.strokeRect(element.x + 4, element.y + 4, element.width - 8, element.height - 8);
+                        ctx.setLineDash([]);
                         break;
                         
                     case 'platform':
-                        ctx.fillStyle = '#3d4a5c';
+                        const platformGradient = ctx.createLinearGradient(
+                            element.x, element.y, 
+                            element.x, element.y + element.height
+                        );
+                        platformGradient.addColorStop(0, '#3d4a5c');
+                        platformGradient.addColorStop(1, '#2d3a4a');
+                        ctx.fillStyle = platformGradient;
                         ctx.fillRect(element.x, element.y, element.width, element.height);
-                        // 站台边缘线
+                        
                         ctx.strokeStyle = '#fbbf24';
-                        ctx.lineWidth = 2;
-                        ctx.setLineDash([10, 5]);
+                        ctx.lineWidth = 3;
+                        ctx.setLineDash([12, 6]);
+                        ctx.lineCap = 'round';
                         ctx.beginPath();
                         ctx.moveTo(element.x, element.y);
                         ctx.lineTo(element.x + element.width, element.y);
@@ -1033,49 +1399,81 @@
                         ctx.lineTo(element.x + element.width, element.y + element.height);
                         ctx.stroke();
                         ctx.setLineDash([]);
+                        ctx.lineCap = 'butt';
+                        
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.02)';
+                        for (let x = element.x; x < element.x + element.width; x += 20) {
+                            ctx.fillRect(x, element.y, 1, element.height);
+                        }
                         break;
                         
                     case 'track':
-                        ctx.fillStyle = '#1a1a2e';
+                        ctx.fillStyle = '#0a0e12';
                         ctx.fillRect(element.x, element.y, element.width, element.height);
-                        // 轨道线
-                        ctx.strokeStyle = '#6b7280';
-                        ctx.lineWidth = 3;
+                        
+                        ctx.strokeStyle = '#4a5568';
+                        ctx.lineWidth = 4;
                         for (let i = 0; i < 3; i++) {
                             ctx.beginPath();
                             ctx.moveTo(element.x, element.y + 30 + i * 30);
                             ctx.lineTo(element.x + element.width, element.y + 30 + i * 30);
                             ctx.stroke();
                         }
-                        // 枕木
-                        ctx.fillStyle = '#4a5568';
-                        for (let x = element.x; x < element.x + element.width; x += 30) {
-                            ctx.fillRect(x, element.y + 20, 15, element.height - 40);
+                        
+                        ctx.fillStyle = '#3d4a5c';
+                        for (let x = element.x; x < element.x + element.width; x += 28) {
+                            ctx.fillRect(x, element.y + 18, 12, element.height - 36);
+                            
+                            ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+                            ctx.fillRect(x + 2, element.y + 20, 8, 2);
+                            ctx.fillStyle = '#3d4a5c';
                         }
                         break;
                         
                     case 'kiosk':
-                        ctx.fillStyle = '#5a6778';
-                        ctx.fillRect(element.x, element.y, element.width, element.height);
+                        const kioskGradient = ctx.createLinearGradient(
+                            element.x, element.y, 
+                            element.x + element.width, element.y + element.height
+                        );
+                        kioskGradient.addColorStop(0, '#5a6778');
+                        kioskGradient.addColorStop(1, '#4a5568');
+                        ctx.fillStyle = kioskGradient;
+                        
+                        const radius = 8;
+                        ctx.beginPath();
+                        ctx.moveTo(element.x + radius, element.y);
+                        ctx.lineTo(element.x + element.width - radius, element.y);
+                        ctx.quadraticCurveTo(element.x + element.width, element.y, element.x + element.width, element.y + radius);
+                        ctx.lineTo(element.x + element.width, element.y + element.height - radius);
+                        ctx.quadraticCurveTo(element.x + element.width, element.y + element.height, element.x + element.width - radius, element.y + element.height);
+                        ctx.lineTo(element.x + radius, element.y + element.height);
+                        ctx.quadraticCurveTo(element.x, element.y + element.height, element.x, element.y + element.height - radius);
+                        ctx.lineTo(element.x, element.y + radius);
+                        ctx.quadraticCurveTo(element.x, element.y, element.x + radius, element.y);
+                        ctx.fill();
+                        
                         ctx.strokeStyle = '#718096';
                         ctx.lineWidth = 2;
-                        ctx.strokeRect(element.x, element.y, element.width, element.height);
-                        // 标签
+                        ctx.stroke();
+                        
                         ctx.fillStyle = '#e2e8f0';
-                        ctx.font = '10px Microsoft YaHei';
+                        ctx.font = 'bold 11px Microsoft YaHei';
                         ctx.textAlign = 'center';
-                        ctx.fillText(element.name, element.x + element.width/2, element.y + element.height/2 + 3);
+                        ctx.fillText(element.name, element.x + element.width/2, element.y + element.height/2 + 4);
                         break;
                         
                     case 'seat':
-                        ctx.fillStyle = '#4a5568';
+                        ctx.fillStyle = '#3d4a5c';
                         ctx.fillRect(element.x, element.y, element.width, element.height);
                         ctx.strokeStyle = '#2d3a4a';
                         ctx.lineWidth = 1;
                         ctx.strokeRect(element.x, element.y, element.width, element.height);
-                        // 座位图标
-                        ctx.fillStyle = '#718096';
-                        ctx.fillRect(element.x + 5, element.y + 5, element.width - 10, element.height - 10);
+                        
+                        ctx.fillStyle = '#5a6778';
+                        ctx.fillRect(element.x + 6, element.y + 6, element.width - 12, element.height - 12);
+                        
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                        ctx.fillRect(element.x + 6, element.y + 6, element.width - 12, 3);
                         break;
                 }
                 
@@ -1083,57 +1481,119 @@
             }
         }
 
-        // 渲染事件
+        // 渲染事件 - 增强视觉效果
         function renderEvents() {
+            const now = Date.now();
+            
             for (const event of gameState.events) {
                 const config = event.config;
                 const timePercent = event.timeLeft / config.duration;
+                const urgency = 1 - timePercent;
                 
                 ctx.save();
                 
-                // 事件圆圈 - 呼吸效果
-                const breatheOffset = Math.sin(Date.now() / 300) * 5;
-                const radius = 35 + breatheOffset;
+                const breatheAmplitude = 5 + urgency * 8;
+                const breatheSpeed = 300 - urgency * 150;
+                const breatheOffset = Math.sin(now / breatheSpeed) * breatheAmplitude;
+                const baseRadius = 40;
+                const radius = baseRadius + breatheOffset;
                 
-                // 外圈光晕
-                const gradient = ctx.createRadialGradient(
+                // 外发光
+                const outerGlow = ctx.createRadialGradient(
                     event.x, event.y, 0,
-                    event.x, event.y, radius + 20
+                    event.x, event.y, radius + 40
                 );
-                gradient.addColorStop(0, config.color + '40');
-                gradient.addColorStop(1, config.color + '00');
-                ctx.fillStyle = gradient;
+                outerGlow.addColorStop(0, config.color + '60');
+                outerGlow.addColorStop(0.5, config.color + '20');
+                outerGlow.addColorStop(1, config.color + '00');
+                ctx.fillStyle = outerGlow;
                 ctx.beginPath();
-                ctx.arc(event.x, event.y, radius + 20, 0, Math.PI * 2);
+                ctx.arc(event.x, event.y, radius + 40, 0, Math.PI * 2);
                 ctx.fill();
                 
-                // 主圆圈
+                // 内发光
+                const innerGlow = ctx.createRadialGradient(
+                    event.x, event.y, 0,
+                    event.x, event.y, radius
+                );
+                innerGlow.addColorStop(0, config.color + 'CC');
+                innerGlow.addColorStop(0.7, config.color + '66');
+                innerGlow.addColorStop(1, config.color + '33');
+                ctx.fillStyle = innerGlow;
                 ctx.beginPath();
                 ctx.arc(event.x, event.y, radius, 0, Math.PI * 2);
-                ctx.fillStyle = config.color + '40';
                 ctx.fill();
+                
+                // 边框
                 ctx.strokeStyle = config.color;
                 ctx.lineWidth = 3;
                 ctx.stroke();
                 
                 // 倒计时圆环
+                const timerColor = timePercent > 0.5 ? '#10b981' : 
+                                   timePercent > 0.25 ? '#f59e0b' : '#ef4444';
+                
                 ctx.beginPath();
-                ctx.arc(event.x, event.y, radius, -Math.PI/2, -Math.PI/2 + Math.PI * 2 * timePercent);
-                const timerColor = timePercent > 0.5 ? '#10b981' : timePercent > 0.25 ? '#f59e0b' : '#ef4444';
+                ctx.arc(event.x, event.y, radius + 8, -Math.PI/2, -Math.PI/2 + Math.PI * 2 * timePercent);
                 ctx.strokeStyle = timerColor;
-                ctx.lineWidth = 4;
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                
+                if (timePercent <= 0.25) {
+                    ctx.shadowColor = timerColor;
+                    ctx.shadowBlur = 15;
+                }
                 ctx.stroke();
+                ctx.shadowBlur = 0;
+                ctx.lineCap = 'butt';
+                
+                // 背景圆形（用于图标）
+                ctx.beginPath();
+                ctx.arc(event.x, event.y, 28, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fill();
                 
                 // 图标
-                ctx.font = '24px Arial';
+                ctx.font = 'bold 26px Arial';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(config.icon, event.x, event.y);
                 
-                // 倒计时文字
-                ctx.font = 'bold 12px Microsoft YaHei';
-                ctx.fillStyle = '#fff';
-                ctx.fillText(`${Math.ceil(event.timeLeft)}秒`, event.x, event.y + radius + 15);
+                // 倒计时文字 - 放在事件下方，带背景
+                const timerText = `${Math.ceil(event.timeLeft)}秒`;
+                
+                // 文字背景
+                ctx.font = 'bold 14px Microsoft YaHei';
+                const textMetrics = ctx.measureText(timerText);
+                const textWidth = textMetrics.width + 24;
+                const textHeight = 28;
+                const textX = event.x - textWidth / 2;
+                const textY = event.y + radius + 15;
+                
+                // 圆角背景
+                const textRadius = 8;
+                ctx.beginPath();
+                ctx.moveTo(textX + textRadius, textY);
+                ctx.lineTo(textX + textWidth - textRadius, textY);
+                ctx.quadraticCurveTo(textX + textWidth, textY, textX + textWidth, textY + textRadius);
+                ctx.lineTo(textX + textWidth, textY + textHeight - textRadius);
+                ctx.quadraticCurveTo(textX + textWidth, textY + textHeight, textX + textWidth - textRadius, textY + textHeight);
+                ctx.lineTo(textX + textRadius, textY + textHeight);
+                ctx.quadraticCurveTo(textX, textY + textHeight, textX, textY + textHeight - textRadius);
+                ctx.lineTo(textX, textY + textRadius);
+                ctx.quadraticCurveTo(textX, textY, textX + textRadius, textY);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+                ctx.fill();
+                
+                ctx.strokeStyle = timerColor;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 文字
+                ctx.fillStyle = timerColor;
+                ctx.font = 'bold 14px Microsoft YaHei';
+                ctx.textAlign = 'center';
+                ctx.fillText(timerText, event.x, textY + textHeight / 2 + 1);
                 
                 ctx.restore();
             }
@@ -1146,31 +1606,45 @@
             ctx.save();
             
             // 玩家光晕
-            const playerGradient = ctx.createRadialGradient(
+            const playerGlow = ctx.createRadialGradient(
                 player.x, player.y, 0,
-                player.x, player.y, 40
+                player.x, player.y, 50
             );
-            playerGradient.addColorStop(0, 'rgba(96, 165, 250, 0.3)');
-            playerGradient.addColorStop(1, 'rgba(96, 165, 250, 0)');
-            ctx.fillStyle = playerGradient;
+            playerGlow.addColorStop(0, 'rgba(96, 165, 250, 0.4)');
+            playerGlow.addColorStop(0.5, 'rgba(96, 165, 250, 0.15)');
+            playerGlow.addColorStop(1, 'rgba(96, 165, 250, 0)');
+            ctx.fillStyle = playerGlow;
             ctx.beginPath();
-            ctx.arc(player.x, player.y, 40, 0, Math.PI * 2);
+            ctx.arc(player.x, player.y, 50, 0, Math.PI * 2);
             ctx.fill();
             
             // 玩家身体
+            const bodyGradient = ctx.createRadialGradient(
+                player.x - 5, player.y - 5, 0,
+                player.x, player.y, CONFIG.PLAYER_SIZE/2
+            );
+            bodyGradient.addColorStop(0, '#93c5fd');
+            bodyGradient.addColorStop(1, '#3b82f6');
+            
             ctx.beginPath();
             ctx.arc(player.x, player.y, CONFIG.PLAYER_SIZE/2, 0, Math.PI * 2);
-            ctx.fillStyle = '#60a5fa';
+            ctx.fillStyle = bodyGradient;
             ctx.fill();
-            ctx.strokeStyle = '#3b82f6';
+            ctx.strokeStyle = '#1d4ed8';
             ctx.lineWidth = 3;
             ctx.stroke();
+            
+            // 内部高光
+            ctx.beginPath();
+            ctx.arc(player.x - 5, player.y - 5, 8, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.fill();
             
             // 方向指示器
             ctx.fillStyle = '#fff';
             let indicatorX = player.x;
             let indicatorY = player.y;
-            const offset = 10;
+            const offset = 12;
             
             switch (player.direction) {
                 case 'up': indicatorY -= offset; break;
@@ -1179,18 +1653,41 @@
                 case 'right': indicatorX += offset; break;
             }
             
+            // 指示器带阴影
             ctx.beginPath();
-            ctx.arc(indicatorX, indicatorY, 4, 0, Math.PI * 2);
+            ctx.arc(indicatorX, indicatorY, 5, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
             ctx.fill();
             
-            // 移动时的动画效果
+            ctx.beginPath();
+            ctx.arc(indicatorX - 1, indicatorY - 1, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+            
+            // 移动尾迹
             if (player.isMoving) {
-                const trailOpacity = 0.3 - (player.frame % 1) * 0.15;
+                const trailOpacity = 0.4 - (player.frame % 1) * 0.2;
                 ctx.globalAlpha = trailOpacity;
+                
+                let trailOffsetX = 0;
+                let trailOffsetY = 0;
+                const trailDistance = 15;
+                
+                switch (player.direction) {
+                    case 'up': trailOffsetY = trailDistance; break;
+                    case 'down': trailOffsetY = -trailDistance; break;
+                    case 'left': trailOffsetX = trailDistance; break;
+                    case 'right': trailOffsetX = -trailDistance; break;
+                }
+                
                 ctx.beginPath();
-                ctx.arc(player.x - (player.direction === 'right' ? 8 : player.direction === 'left' ? -8 : 0),
-                        player.y - (player.direction === 'down' ? 8 : player.direction === 'up' ? -8 : 0),
-                        CONFIG.PLAYER_SIZE/2 * 0.6, 0, Math.PI * 2);
+                ctx.arc(
+                    player.x + trailOffsetX,
+                    player.y + trailOffsetY,
+                    CONFIG.PLAYER_SIZE/2 * 0.7,
+                    0,
+                    Math.PI * 2
+                );
                 ctx.fillStyle = '#60a5fa';
                 ctx.fill();
                 ctx.globalAlpha = 1;
@@ -1240,7 +1737,7 @@
             const list = document.getElementById('eventsList');
             
             if (gameState.events.length === 0) {
-                list.innerHTML = '<p style="color: #a0aec0; font-size: 12px; text-align: center; padding: 20px;">暂无待处理事件</p>';
+                list.innerHTML = '<p style="color: var(--text-secondary); font-size: 13px; text-align: center; padding: 30px;">🎯 暂无待处理事件</p>';
                 return;
             }
             
@@ -1268,7 +1765,6 @@
 
         // 显示通知
         function showNotification(type, title, message) {
-            // 创建临时通知元素
             const notification = document.createElement('div');
             notification.className = `notification ${type}`;
             notification.innerHTML = `
@@ -1278,10 +1774,9 @@
             
             document.body.appendChild(notification);
             
-            // 3秒后移除
             setTimeout(() => {
-                notification.style.animation = 'slideIn 0.3s ease reverse';
-                setTimeout(() => notification.remove(), 300);
+                notification.style.animation = 'slideInRight 0.4s ease reverse';
+                setTimeout(() => notification.remove(), 400);
             }, 3000);
         }
 
@@ -1292,7 +1787,7 @@
             
             setTimeout(() => {
                 flash.className = 'screen-flash';
-            }, 500);
+            }, 600);
         }
 
         // 结束游戏
@@ -1302,7 +1797,6 @@
             document.getElementById('gameScreen').classList.add('hidden');
             document.getElementById('endScreen').classList.remove('hidden');
             
-            // 设置结束原因
             const endReason = document.getElementById('endReason');
             if (reason === 'safety') {
                 endReason.textContent = '安全值归零 - 车站出现严重事故';
@@ -1310,30 +1804,23 @@
                 endReason.textContent = '值班时间结束';
             }
             
-            // 计算评级
-            let grade, gradeText;
+            let grade;
             if (gameState.score >= 300) {
                 grade = 'A';
-                gradeText = '优秀 - 完美的调度表现！';
             } else if (gameState.score >= 200) {
                 grade = 'B';
-                gradeText = '良好 - 工作完成得不错';
             } else if (gameState.score >= 100) {
                 grade = 'C';
-                gradeText = '及格 - 勉强完成工作';
             } else if (gameState.score >= 50) {
                 grade = 'D';
-                gradeText = '不及格 - 需要加强训练';
             } else {
                 grade = 'F';
-                gradeText = '失败 - 车站管理混乱';
             }
             
             const finalGrade = document.getElementById('finalGrade');
             finalGrade.textContent = grade;
             finalGrade.className = `grade ${grade}`;
             
-            // 设置统计数据
             document.getElementById('finalScore').textContent = gameState.score;
             document.getElementById('eventsHandled').textContent = gameState.eventsHandled;
             document.getElementById('eventsTimedOut').textContent = gameState.eventsTimedOut;
