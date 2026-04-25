@@ -603,6 +603,148 @@
             font-weight: 600;
         }
 
+        /* 暂停界面样式 */
+        .pause-modal {
+            max-width: 450px;
+        }
+
+        .pause-modal h1 {
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .pause-stats {
+            display: flex;
+            justify-content: center;
+            gap: 24px;
+            margin: 32px 0;
+            flex-wrap: wrap;
+        }
+
+        .pause-stat-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 16px 20px;
+            text-align: center;
+            min-width: 100px;
+            transition: all 0.2s ease;
+        }
+
+        .pause-stat-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-2px);
+        }
+
+        .pause-stat-item h4 {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .pause-stat-value {
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .pause-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .pause-btn {
+            padding: 14px 32px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            border: none;
+            letter-spacing: 0.5px;
+        }
+
+        .resume-btn {
+            background: linear-gradient(135deg, var(--accent-green) 0%, #059669 100%);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+        }
+
+        .resume-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 28px rgba(16, 185, 129, 0.4);
+        }
+
+        .resume-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .pause-btn.restart-btn {
+            background: linear-gradient(135deg, var(--accent-orange) 0%, #d97706 100%);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.3);
+        }
+
+        .pause-btn.restart-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 28px rgba(245, 158, 11, 0.4);
+        }
+
+        .pause-btn.restart-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        }
+
+        /* 错误按键反馈样式 */
+        .wrong-key-hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(239, 68, 68, 0.9);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 200;
+            animation: shakeAndFade 1s ease forwards;
+            pointer-events: none;
+        }
+
+        @keyframes shakeAndFade {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+            10% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            20%, 40% {
+                transform: translate(-52%, -50%) scale(1);
+            }
+            30%, 50% {
+                transform: translate(-48%, -50%) scale(1);
+            }
+            60% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+            80% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.9);
+            }
+        }
+
         /* 动画定义 */
         @keyframes fadeIn {
             from { opacity: 0; }
@@ -785,7 +927,10 @@
                 <h4>📖 游戏说明</h4>
                 <ul>
                     <li>使用 <strong>WASD</strong> 或 <strong>方向键</strong> 移动值班员</li>
-                    <li>靠近事件后按 <strong>E</strong> 或 <strong>空格键</strong> 处理</li>
+                    <li>靠近事件后按提示的对应按键处理</li>
+                    <li><strong>Q</strong> 处理拥堵 | <strong>E</strong> 处理故障 | <strong>R</strong> 处理遗失物 | <strong>T</strong> 处理列车</li>
+                    <li>按错键会有提示，但不会直接惩罚</li>
+                    <li>按 <strong>P</strong> 或 <strong>ESC</strong> 可以暂停游戏</li>
                     <li>及时处理事件获得 <strong>分数</strong></li>
                     <li>超时会扣除 <strong>安全值</strong></li>
                     <li>安全值归零或时间结束则游戏结束</li>
@@ -827,6 +972,34 @@
         </div>
     </div>
 
+    <!-- 暂停界面 -->
+    <div id="pauseScreen" class="overlay hidden">
+        <div class="modal pause-modal">
+            <h1>⏸️ 游戏暂停</h1>
+            <p class="subtitle">休息一下，准备好了再继续</p>
+            
+            <div class="pause-stats">
+                <div class="pause-stat-item">
+                    <h4>当前分数</h4>
+                    <div class="pause-stat-value score-value" id="pauseScore">0</div>
+                </div>
+                <div class="pause-stat-item">
+                    <h4>剩余时间</h4>
+                    <div class="pause-stat-value time-value" id="pauseTime">5:00</div>
+                </div>
+                <div class="pause-stat-item">
+                    <h4>待处理事件</h4>
+                    <div class="pause-stat-value events-value" id="pauseEvents">0</div>
+                </div>
+            </div>
+            
+            <div class="pause-buttons">
+                <button class="pause-btn resume-btn" onclick="resumeGame()">继续游戏</button>
+                <button class="pause-btn restart-btn" onclick="restartFromPause()">重新开始</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 游戏主界面 -->
     <div id="gameScreen" class="game-container hidden">
         <!-- 左侧游戏区域 -->
@@ -857,7 +1030,7 @@
                 
                 <!-- 交互提示 - 放在顶部，不遮挡地图 -->
                 <div id="interactionHint" class="interaction-hint hidden">
-                    <h4>按 E 或 空格键 处理</h4>
+                    <h4 id="hintKeyText">按 [键] 处理</h4>
                     <p id="hintEventName">事件名称</p>
                 </div>
             </div>
@@ -870,7 +1043,11 @@
                     <span class="key"><strong>S/↓</strong> 下</span>
                     <span class="key"><strong>A/←</strong> 左</span>
                     <span class="key"><strong>D/→</strong> 右</span>
-                    <span class="key"><strong>E/空格</strong> 处理事件</span>
+                    <span class="key"><strong>Q</strong> 拥堵</span>
+                    <span class="key"><strong>E</strong> 故障</span>
+                    <span class="key"><strong>R</strong> 遗失物</span>
+                    <span class="key"><strong>T</strong> 列车</span>
+                    <span class="key"><strong>P/ESC</strong> 暂停</span>
                 </div>
             </div>
         </div>
@@ -895,28 +1072,28 @@
                         <div class="event-guide-icon congestion">👥</div>
                         <div class="event-guide-text">
                             <div>乘客拥堵</div>
-                            <div class="event-guide-meta">10秒 | <span class="event-guide-points">+10分</span></div>
+                            <div class="event-guide-meta">按键 <strong style="color: var(--accent-yellow);">Q</strong> | 10秒 | <span class="event-guide-points">+10分</span></div>
                         </div>
                     </div>
                     <div class="event-guide-item">
                         <div class="event-guide-icon malfunction">⚠️</div>
                         <div class="event-guide-text">
                             <div>设备故障</div>
-                            <div class="event-guide-meta">15秒 | <span class="event-guide-points">+20分</span></div>
+                            <div class="event-guide-meta">按键 <strong style="color: var(--accent-yellow);">E</strong> | 15秒 | <span class="event-guide-points">+20分</span></div>
                         </div>
                     </div>
                     <div class="event-guide-item">
                         <div class="event-guide-icon lost-item">📦</div>
                         <div class="event-guide-text">
                             <div>遗失物品</div>
-                            <div class="event-guide-meta">12秒 | <span class="event-guide-points">+15分</span></div>
+                            <div class="event-guide-meta">按键 <strong style="color: var(--accent-yellow);">R</strong> | 12秒 | <span class="event-guide-points">+15分</span></div>
                         </div>
                     </div>
                     <div class="event-guide-item">
                         <div class="event-guide-icon train-arrival">🚄</div>
                         <div class="event-guide-text">
                             <div>列车到站</div>
-                            <div class="event-guide-meta">8秒 | <span class="event-guide-points">+25分</span></div>
+                            <div class="event-guide-meta">按键 <strong style="color: var(--accent-yellow);">T</strong> | 8秒 | <span class="event-guide-points">+25分</span></div>
                         </div>
                     </div>
                 </div>
@@ -948,7 +1125,7 @@
             smoothing: 0.08
         };
 
-        // 事件类型配置
+        // 事件类型配置 - 每种事件有不同的处理按键
         const EVENT_TYPES = {
             congestion: {
                 name: '乘客拥堵',
@@ -957,7 +1134,9 @@
                 duration: 10,
                 points: 10,
                 safetyDeduct: 15,
-                description: '乘客在站台上拥挤，需要疏导'
+                description: '乘客在站台上拥挤，需要疏导',
+                key: 'q',
+                keyDisplay: 'Q'
             },
             malfunction: {
                 name: '设备故障',
@@ -966,7 +1145,9 @@
                 duration: 15,
                 points: 20,
                 safetyDeduct: 20,
-                description: '自动售票机或闸机故障'
+                description: '自动售票机或闸机故障',
+                key: 'e',
+                keyDisplay: 'E'
             },
             lostItem: {
                 name: '遗失物品',
@@ -975,7 +1156,9 @@
                 duration: 12,
                 points: 15,
                 safetyDeduct: 10,
-                description: '有乘客遗失了物品'
+                description: '有乘客遗失了物品',
+                key: 'r',
+                keyDisplay: 'R'
             },
             trainArrival: {
                 name: '列车到站',
@@ -984,13 +1167,16 @@
                 duration: 8,
                 points: 25,
                 safetyDeduct: 25,
-                description: '列车即将到站，需要引导乘客'
+                description: '列车即将到站，需要引导乘客',
+                key: 't',
+                keyDisplay: 'T'
             }
         };
 
         // 游戏状态
         let gameState = {
             isRunning: false,
+            isPaused: false,
             score: 0,
             safety: CONFIG.INITIAL_SAFETY,
             timeLeft: CONFIG.GAME_DURATION,
@@ -1007,7 +1193,8 @@
             keys: {},
             lastEventSpawn: 0,
             particles: [],
-            notifications: []
+            notifications: [],
+            wrongKeyFeedback: null
         };
 
         // 地图元素
@@ -1068,11 +1255,29 @@
         // 设置事件监听
         function setupEventListeners() {
             document.addEventListener('keydown', (e) => {
-                gameState.keys[e.key.toLowerCase()] = true;
+                const key = e.key.toLowerCase();
+                gameState.keys[key] = true;
                 
-                if ((e.key.toLowerCase() === 'e' || e.key === ' ') && gameState.isRunning) {
+                // 暂停/继续功能
+                if ((key === 'p' || e.key === 'Escape') && gameState.isRunning) {
                     e.preventDefault();
-                    handleInteraction();
+                    if (gameState.isPaused) {
+                        resumeGame();
+                    } else {
+                        pauseGame();
+                    }
+                    return;
+                }
+                
+                // 暂停时不处理其他按键
+                if (gameState.isPaused) {
+                    return;
+                }
+                
+                // 事件处理按键 (Q, E, R, T)
+                if (['q', 'e', 'r', 't'].includes(key) && gameState.isRunning) {
+                    e.preventDefault();
+                    handleInteraction(key);
                 }
             });
 
@@ -1081,13 +1286,18 @@
             });
         }
 
+        // 游戏时间间隔器引用
+        let gameTimer = null;
+
         // 开始游戏
         function startGame() {
             document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('pauseScreen').classList.add('hidden');
             document.getElementById('gameScreen').classList.remove('hidden');
             
             gameState = {
                 isRunning: true,
+                isPaused: false,
                 score: 0,
                 safety: CONFIG.INITIAL_SAFETY,
                 timeLeft: CONFIG.GAME_DURATION,
@@ -1104,7 +1314,8 @@
                 keys: {},
                 lastEventSpawn: Date.now(),
                 particles: [],
-                notifications: []
+                notifications: [],
+                wrongKeyFeedback: null
             };
 
             // 初始化相机位置
@@ -1114,8 +1325,14 @@
             updateHUD();
             gameLoop();
             
-            setInterval(() => {
-                if (gameState.isRunning) {
+            // 清除旧的计时器
+            if (gameTimer) {
+                clearInterval(gameTimer);
+            }
+            
+            // 启动新的计时器
+            gameTimer = setInterval(() => {
+                if (gameState.isRunning && !gameState.isPaused) {
                     gameState.timeLeft--;
                     updateHUD();
                     
@@ -1132,11 +1349,59 @@
             startGame();
         }
 
+        // 暂停游戏
+        function pauseGame() {
+            if (!gameState.isRunning || gameState.isPaused) return;
+            
+            gameState.isPaused = true;
+            
+            // 更新暂停界面数据
+            document.getElementById('pauseScore').textContent = gameState.score;
+            
+            const minutes = Math.floor(gameState.timeLeft / 60);
+            const seconds = gameState.timeLeft % 60;
+            document.getElementById('pauseTime').textContent = 
+                `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            
+            document.getElementById('pauseEvents').textContent = gameState.events.length;
+            
+            // 显示暂停界面
+            document.getElementById('pauseScreen').classList.remove('hidden');
+        }
+
+        // 继续游戏
+        function resumeGame() {
+            if (!gameState.isPaused) return;
+            
+            gameState.isPaused = false;
+            
+            // 更新事件的lastTick时间，防止暂停期间事件时间流逝
+            const now = Date.now();
+            for (const event of gameState.events) {
+                event.lastTick = now;
+            }
+            
+            // 更新lastEventSpawn时间
+            gameState.lastEventSpawn = now;
+            
+            // 隐藏暂停界面
+            document.getElementById('pauseScreen').classList.add('hidden');
+        }
+
+        // 从暂停界面重新开始
+        function restartFromPause() {
+            document.getElementById('pauseScreen').classList.add('hidden');
+            startGame();
+        }
+
         // 游戏主循环
         function gameLoop() {
             if (!gameState.isRunning) return;
 
-            update();
+            // 暂停时只渲染画面，不更新游戏状态
+            if (!gameState.isPaused) {
+                update();
+            }
             render();
 
             requestAnimationFrame(gameLoop);
@@ -1290,6 +1555,7 @@
         function checkInteraction() {
             const player = gameState.player;
             const hint = document.getElementById('interactionHint');
+            const hintKeyText = document.getElementById('hintKeyText');
             const hintEventName = document.getElementById('hintEventName');
             
             let nearEvent = null;
@@ -1308,6 +1574,7 @@
 
             if (nearEvent) {
                 hint.classList.remove('hidden');
+                hintKeyText.textContent = `按 ${nearEvent.config.keyDisplay} 处理`;
                 hintEventName.textContent = nearEvent.config.name;
             } else {
                 hint.classList.add('hidden');
@@ -1315,7 +1582,7 @@
         }
 
         // 处理交互
-        function handleInteraction() {
+        function handleInteraction(pressedKey) {
             const player = gameState.player;
             
             for (let i = gameState.events.length - 1; i >= 0; i--) {
@@ -1326,20 +1593,49 @@
                 );
                 
                 if (dist <= CONFIG.INTERACTION_DISTANCE) {
-                    gameState.events.splice(i, 1);
-                    gameState.score += event.config.points;
-                    gameState.eventsHandled++;
-                    
-                    createParticles(event.x, event.y, event.config.color);
-                    
-                    showNotification('success', `事件处理成功: ${event.config.name}`, `+${event.config.points} 分`);
-                    screenFlash('success');
-                    
-                    updateHUD();
-                    updateEventsList();
+                    // 检查按键是否正确
+                    if (event.config.key === pressedKey) {
+                        // 按键正确
+                        gameState.events.splice(i, 1);
+                        gameState.score += event.config.points;
+                        gameState.eventsHandled++;
+                        
+                        createParticles(event.x, event.y, event.config.color);
+                        
+                        showNotification('success', `事件处理成功: ${event.config.name}`, `+${event.config.points} 分`);
+                        screenFlash('success');
+                        
+                        updateHUD();
+                        updateEventsList();
+                    } else {
+                        // 按键错误 - 轻微反馈
+                        showWrongKeyFeedback(event.config.keyDisplay);
+                    }
                     return;
                 }
             }
+        }
+
+        // 显示按键错误的轻微反馈
+        function showWrongKeyFeedback(correctKey) {
+            const canvasContainer = document.querySelector('.canvas-container');
+            if (!canvasContainer) return;
+            
+            // 移除已存在的错误提示
+            const existingHint = canvasContainer.querySelector('.wrong-key-hint');
+            if (existingHint) {
+                existingHint.remove();
+            }
+            
+            const hint = document.createElement('div');
+            hint.className = 'wrong-key-hint';
+            hint.textContent = `按错了！应该按 ${correctKey}`;
+            
+            canvasContainer.appendChild(hint);
+            
+            setTimeout(() => {
+                hint.remove();
+            }, 1000);
         }
 
         // 创建粒子效果
@@ -1875,7 +2171,7 @@
                             <span class="event-timer ${timeClass}">${timeLeft}秒</span>
                         </div>
                         <div class="event-description">${config.description}</div>
-                        <div class="event-points">成功处理: +${config.points}分</div>
+                        <div class="event-points">按键: <strong style="color: var(--accent-yellow);">[${config.keyDisplay}]</strong> | 成功处理: +${config.points}分</div>
                     </div>
                 `;
             }
