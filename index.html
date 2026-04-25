@@ -11,18 +11,131 @@
     
     <!-- 开始界面 -->
     <div id="startScreen" class="overlay">
-        <div class="modal">
+        <div class="modal start-modal">
             <h1>🚉 车站夜班调度</h1>
             <p class="subtitle">Night Station Dispatch</p>
             
-            <div class="stats-grid">
-                <div class="stat-item">
-                    <h4>游戏时长</h4>
-                    <div class="stat-value time-value">5:00</div>
+            <h3 class="shift-select-title">选择班次</h3>
+            
+            <div class="shift-cards">
+                <div class="shift-card" data-shift="morning">
+                    <div class="shift-card-header morning">
+                        <div class="shift-icon">🌅</div>
+                        <div class="shift-name">早班</div>
+                    </div>
+                    <div class="shift-card-body">
+                        <p class="shift-desc">适合新手入门，节奏较慢，压力较小</p>
+                        <div class="shift-features">
+                            <div class="shift-feature">
+                                <span class="feature-label">值班时长:</span>
+                                <span class="feature-value">3分钟</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">初始安全值:</span>
+                                <span class="feature-value">100%</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">初始生命值:</span>
+                                <span class="feature-value">100</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">事件间隔:</span>
+                                <span class="feature-value">6秒</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">超时惩罚:</span>
+                                <span class="feature-value">x0.8</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="shift-difficulty">
+                        <span class="difficulty-label">难度:</span>
+                        <div class="difficulty-bars">
+                            <span class="difficulty-bar active"></span>
+                            <span class="difficulty-bar"></span>
+                            <span class="difficulty-bar"></span>
+                        </div>
+                    </div>
                 </div>
-                <div class="stat-item">
-                    <h4>初始安全值</h4>
-                    <div class="stat-value safety-value">100%</div>
+                
+                <div class="shift-card selected" data-shift="evening">
+                    <div class="shift-card-header evening">
+                        <div class="shift-icon">🌆</div>
+                        <div class="shift-name">晚班</div>
+                    </div>
+                    <div class="shift-card-body">
+                        <p class="shift-desc">中等难度，节奏适中，适合有经验的玩家</p>
+                        <div class="shift-features">
+                            <div class="shift-feature">
+                                <span class="feature-label">值班时长:</span>
+                                <span class="feature-value">4分钟</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">初始安全值:</span>
+                                <span class="feature-value">90%</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">初始生命值:</span>
+                                <span class="feature-value">100</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">事件间隔:</span>
+                                <span class="feature-value">5秒</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">超时惩罚:</span>
+                                <span class="feature-value">x1.0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="shift-difficulty">
+                        <span class="difficulty-label">难度:</span>
+                        <div class="difficulty-bars">
+                            <span class="difficulty-bar active"></span>
+                            <span class="difficulty-bar active"></span>
+                            <span class="difficulty-bar"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="shift-card" data-shift="night">
+                    <div class="shift-card-header night">
+                        <div class="shift-icon">🌙</div>
+                        <div class="shift-name">夜班</div>
+                    </div>
+                    <div class="shift-card-body">
+                        <p class="shift-desc">高难度挑战，节奏快，压力大，适合高手</p>
+                        <div class="shift-features">
+                            <div class="shift-feature">
+                                <span class="feature-label">值班时长:</span>
+                                <span class="feature-value">5分钟</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">初始安全值:</span>
+                                <span class="feature-value">80%</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">初始生命值:</span>
+                                <span class="feature-value">80</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">事件间隔:</span>
+                                <span class="feature-value">4秒</span>
+                            </div>
+                            <div class="shift-feature">
+                                <span class="feature-label">超时惩罚:</span>
+                                <span class="feature-value">x1.5</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="shift-difficulty">
+                        <span class="difficulty-label">难度:</span>
+                        <div class="difficulty-bars">
+                            <span class="difficulty-bar active"></span>
+                            <span class="difficulty-bar active"></span>
+                            <span class="difficulty-bar active"></span>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -48,10 +161,14 @@
     <div id="endScreen" class="overlay hidden">
         <div class="modal">
             <h1>值班结束</h1>
+            <div class="end-shift-info">
+                <span id="endShiftDisplay">🌆 晚班</span>
+            </div>
             <h2 id="endReason">时间耗尽</h2>
             <div id="endDamageSource" class="damage-source hidden"></div>
             
             <div class="grade" id="finalGrade">A</div>
+            <div class="grade-message" id="gradeMessage">你是一位出色的值班员！</div>
             
             <div class="stats-grid">
                 <div class="stat-item">
@@ -120,6 +237,10 @@
         <div class="game-wrapper">
             <!-- 顶部状态栏 -->
             <div class="hud">
+                <div class="hud-item shift-hud-item">
+                    <h4>🌙 当前班次</h4>
+                    <div class="value shift-value" id="shiftDisplay">晚班</div>
+                </div>
                 <div class="hud-item">
                     <h4>💰 分数</h4>
                     <div class="value score-value" id="scoreDisplay">0</div>

@@ -1,4 +1,4 @@
-import { CONFIG, EVENT_TYPES } from '../config/config.js';
+import { CONFIG, EVENT_TYPES, SHIFT_CONFIG } from '../config/config.js';
 import { Player } from './Player.js';
 import { Map } from './Map.js';
 import { CollisionSystem } from './CollisionSystem.js';
@@ -10,17 +10,20 @@ import { ParticleSystem } from './ParticleSystem.js';
 import { UIManager } from './UIManager.js';
 
 export class Game {
-    constructor() {
+    constructor(shiftId = 'evening') {
         this.canvas = document.getElementById('gameCanvas');
         this.ctx = this.canvas.getContext('2d');
         this.canvasContainer = document.querySelector('.canvas-container');
+        
+        this.shiftConfig = SHIFT_CONFIG[shiftId] || SHIFT_CONFIG.evening;
+        this.shiftId = shiftId;
         
         this.map = new Map();
         this.trapSystem = new TrapSystem(this.map);
         this.collisionSystem = new CollisionSystem(this.map);
         this.player = new Player();
-        this.eventSystem = new EventSystem(this.map, this.trapSystem);
-        this.powerupSystem = new PowerupSystem(this.map, this.trapSystem);
+        this.eventSystem = new EventSystem(this.map, this.trapSystem, this.shiftConfig.config);
+        this.powerupSystem = new PowerupSystem(this.map, this.trapSystem, this.shiftConfig.config);
         this.camera = new Camera();
         this.particleSystem = new ParticleSystem();
         this.uiManager = new UIManager();
@@ -29,10 +32,11 @@ export class Game {
             isRunning: false,
             isPaused: false,
             score: 0,
-            safety: CONFIG.INITIAL_SAFETY,
-            health: CONFIG.INITIAL_HEALTH,
-            maxHealth: CONFIG.INITIAL_HEALTH,
-            timeLeft: CONFIG.GAME_DURATION,
+            safety: this.shiftConfig.config.INITIAL_SAFETY,
+            health: this.shiftConfig.config.INITIAL_HEALTH,
+            maxHealth: this.shiftConfig.config.INITIAL_HEALTH,
+            timeLeft: this.shiftConfig.config.GAME_DURATION,
+            shift: this.shiftConfig,
             events: [],
             eventsHandled: 0,
             eventsTimedOut: 0,
@@ -53,6 +57,13 @@ export class Game {
         this.setupEventListeners();
         this.player.onTrapEnter = this.onTrapEnter.bind(this);
         this.powerupSystem.onPickupAdd(this.onPowerupPickup.bind(this));
+    }
+    
+    setShift(shiftId) {
+        this.shiftConfig = SHIFT_CONFIG[shiftId] || SHIFT_CONFIG.evening;
+        this.shiftId = shiftId;
+        this.eventSystem.setConfig(this.shiftConfig.config);
+        this.powerupSystem.setConfig(this.shiftConfig.config);
     }
 
     setupEventListeners() {
@@ -97,10 +108,11 @@ export class Game {
             isRunning: true,
             isPaused: false,
             score: 0,
-            safety: CONFIG.INITIAL_SAFETY,
-            health: CONFIG.INITIAL_HEALTH,
-            maxHealth: CONFIG.INITIAL_HEALTH,
-            timeLeft: CONFIG.GAME_DURATION,
+            safety: this.shiftConfig.config.INITIAL_SAFETY,
+            health: this.shiftConfig.config.INITIAL_HEALTH,
+            maxHealth: this.shiftConfig.config.INITIAL_HEALTH,
+            timeLeft: this.shiftConfig.config.GAME_DURATION,
+            shift: this.shiftConfig,
             events: [],
             eventsHandled: 0,
             eventsTimedOut: 0,
@@ -262,6 +274,7 @@ export class Game {
 
     updateEvents(now) {
         const eventSpeedMultiplier = this.player.getEventSpeedMultiplier();
+        const timeoutMultiplier = this.shiftConfig.config.TIMEOUT_SAFETY_MULTIPLIER || 1;
         
         this.state.events = this.state.events.filter(event => {
             const delta = (now - event.lastTick) / 1000;
@@ -269,7 +282,8 @@ export class Game {
             event.lastTick = now;
 
             if (event.timeLeft <= 0) {
-                const safetyPenalty = event.config.safetyDeduct;
+                const baseSafetyPenalty = event.config.safetyDeduct;
+                const safetyPenalty = Math.round(baseSafetyPenalty * timeoutMultiplier);
                 this.state.safety = Math.max(0, this.state.safety - safetyPenalty);
                 this.state.eventsTimedOut++;
                 
@@ -280,9 +294,10 @@ export class Game {
                 const healthPenalty = Math.ceil(safetyPenalty / 2);
                 this.player.takeDamage(healthPenalty, 'eventTimeout');
                 
+                const multiplierHint = timeoutMultiplier !== 1 ? ` (x${timeoutMultiplier})` : '';
                 this.uiManager.showNotification(
                     'danger',
-                    `事件超时: ${event.config.name}`,
+                    `事件超时: ${event.config.name}${multiplierHint}`,
                     `安全值 -${safetyPenalty}%, 生命值 -${healthPenalty}`,
                     this.canvasContainer
                 );
