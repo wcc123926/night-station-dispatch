@@ -52,12 +52,11 @@
 
         /* 左侧游戏区域 */
         .game-wrapper {
-            flex: 1;
             display: flex;
             flex-direction: column;
             gap: 16px;
             position: relative;
-            min-width: 0;
+            align-items: flex-start;
         }
 
         /* 顶部状态栏 */
@@ -107,21 +106,16 @@
 
         /* 游戏画布容器 */
         .canvas-container {
-            flex: 1;
             position: relative;
             border-radius: 16px;
             overflow: hidden;
             box-shadow: var(--shadow-lg);
-            min-height: 0;
         }
 
         #gameCanvas {
-            width: 100%;
-            height: 100%;
             background: #1a202c;
             display: block;
-            image-rendering: pixelated;
-            image-rendering: crisp-edges;
+            border-radius: 12px;
         }
 
         /* 交互提示 - 放在画布顶部，不遮挡主要游戏区域 */
@@ -969,9 +963,6 @@
 
         // Canvas 和 Context
         let canvas, ctx;
-        let canvasScale = 1;
-        let canvasOffsetX = 0;
-        let canvasOffsetY = 0;
 
         // 初始化
         function init() {
@@ -980,35 +971,6 @@
             
             generateMap();
             setupEventListeners();
-            setupCanvasResize();
-        }
-
-        // 设置画布自适应
-        function setupCanvasResize() {
-            const container = canvas.parentElement;
-            
-            function resizeCanvas() {
-                const containerRect = container.getBoundingClientRect();
-                const aspectRatio = CONFIG.CANVAS_WIDTH / CONFIG.CANVAS_HEIGHT;
-                
-                let displayWidth = containerRect.width;
-                let displayHeight = displayWidth / aspectRatio;
-                
-                if (displayHeight > containerRect.height) {
-                    displayHeight = containerRect.height;
-                    displayWidth = displayHeight * aspectRatio;
-                }
-                
-                canvas.style.width = displayWidth + 'px';
-                canvas.style.height = displayHeight + 'px';
-                
-                canvasScale = displayWidth / CONFIG.CANVAS_WIDTH;
-                canvasOffsetX = (containerRect.width - displayWidth) / 2;
-                canvasOffsetY = (containerRect.height - displayHeight) / 2;
-            }
-            
-            resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
         }
 
         // 生成地图
