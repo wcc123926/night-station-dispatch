@@ -391,10 +391,10 @@
             font-weight: 600;
         }
 
-        /* 通知弹窗 - 放在地图区域右上角，不遮挡右侧面板 */
+        /* 通知弹窗 - 放在地图区域右下角，不遮挡事件和地图 */
         .notification {
             position: absolute;
-            top: 20px;
+            bottom: 20px;
             right: 20px;
             background: linear-gradient(135deg, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.85) 100%);
             color: #fff;
@@ -402,7 +402,7 @@
             border-radius: 12px;
             border-left: 4px solid var(--accent-green);
             z-index: 1000;
-            animation: slideInRight 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            animation: slideUp 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
             max-width: 280px;
             box-shadow: var(--shadow-lg);
             backdrop-filter: blur(12px);
@@ -622,6 +622,17 @@
             }
             to { 
                 transform: translateX(-50%) translateY(0); 
+                opacity: 1; 
+            }
+        }
+
+        @keyframes slideUp {
+            from { 
+                transform: translateY(100%); 
+                opacity: 0; 
+            }
+            to { 
+                transform: translateY(0); 
                 opacity: 1; 
             }
         }
@@ -908,6 +919,8 @@
         const CONFIG = {
             CANVAS_WIDTH: 800,
             CANVAS_HEIGHT: 600,
+            MAP_WIDTH: 1200,
+            MAP_HEIGHT: 900,
             PLAYER_SIZE: 30,
             PLAYER_SPEED: 4,
             TILE_SIZE: 40,
@@ -916,6 +929,13 @@
             EVENT_SPAWN_INTERVAL: 4000,
             MAX_EVENTS: 6,
             INTERACTION_DISTANCE: 70,
+        };
+
+        // 相机/视口配置
+        let camera = {
+            x: 0,
+            y: 0,
+            smoothing: 0.08
         };
 
         // 事件类型配置
@@ -968,8 +988,8 @@
             eventsHandled: 0,
             eventsTimedOut: 0,
             player: {
-                x: CONFIG.CANVAS_WIDTH / 2,
-                y: CONFIG.CANVAS_HEIGHT / 2,
+                x: CONFIG.MAP_WIDTH / 2,
+                y: CONFIG.MAP_HEIGHT / 2,
                 direction: 'down',
                 isMoving: false,
                 frame: 0
@@ -999,28 +1019,39 @@
         function generateMap() {
             mapElements = [];
             
-            for (let x = 0; x < CONFIG.CANVAS_WIDTH; x += CONFIG.TILE_SIZE) {
+            for (let x = 0; x < CONFIG.MAP_WIDTH; x += CONFIG.TILE_SIZE) {
                 mapElements.push({ type: 'wall', x: x, y: 0, width: CONFIG.TILE_SIZE, height: CONFIG.TILE_SIZE });
-                mapElements.push({ type: 'wall', x: x, y: CONFIG.CANVAS_HEIGHT - CONFIG.TILE_SIZE, width: CONFIG.TILE_SIZE, height: CONFIG.TILE_SIZE });
+                mapElements.push({ type: 'wall', x: x, y: CONFIG.MAP_HEIGHT - CONFIG.TILE_SIZE, width: CONFIG.TILE_SIZE, height: CONFIG.TILE_SIZE });
             }
-            for (let y = 0; y < CONFIG.CANVAS_HEIGHT; y += CONFIG.TILE_SIZE) {
+            for (let y = 0; y < CONFIG.MAP_HEIGHT; y += CONFIG.TILE_SIZE) {
                 mapElements.push({ type: 'wall', x: 0, y: y, width: CONFIG.TILE_SIZE, height: CONFIG.TILE_SIZE });
-                mapElements.push({ type: 'wall', x: CONFIG.CANVAS_WIDTH - CONFIG.TILE_SIZE, y: y, width: CONFIG.TILE_SIZE, height: CONFIG.TILE_SIZE });
+                mapElements.push({ type: 'wall', x: CONFIG.MAP_WIDTH - CONFIG.TILE_SIZE, y: y, width: CONFIG.TILE_SIZE, height: CONFIG.TILE_SIZE });
             }
 
-            mapElements.push({ type: 'platform', x: 40, y: 160, width: 720, height: 80 });
-            mapElements.push({ type: 'platform', x: 40, y: 360, width: 720, height: 80 });
+            // 扩展的站台区域
+            mapElements.push({ type: 'platform', x: 40, y: 240, width: 1120, height: 120 });
+            mapElements.push({ type: 'platform', x: 40, y: 540, width: 1120, height: 120 });
 
-            mapElements.push({ type: 'track', x: 40, y: 240, width: 720, height: 120 });
+            // 扩展的轨道区域
+            mapElements.push({ type: 'track', x: 40, y: 360, width: 1120, height: 180 });
 
+            // 更多的服务设施
             mapElements.push({ type: 'kiosk', x: 80, y: 80, width: 60, height: 60, name: '售票厅' });
-            mapElements.push({ type: 'kiosk', x: 660, y: 80, width: 60, height: 60, name: '服务台' });
-            mapElements.push({ type: 'kiosk', x: 80, y: 480, width: 60, height: 60, name: '便利店' });
-            mapElements.push({ type: 'kiosk', x: 660, y: 480, width: 60, height: 60, name: '出口' });
+            mapElements.push({ type: 'kiosk', x: 300, y: 80, width: 60, height: 60, name: '服务台' });
+            mapElements.push({ type: 'kiosk', x: 520, y: 80, width: 60, height: 60, name: '便利店' });
+            mapElements.push({ type: 'kiosk', x: 740, y: 80, width: 60, height: 60, name: 'ATM' });
+            mapElements.push({ type: 'kiosk', x: 960, y: 80, width: 60, height: 60, name: '出口' });
+            
+            mapElements.push({ type: 'kiosk', x: 80, y: 740, width: 60, height: 60, name: '入口' });
+            mapElements.push({ type: 'kiosk', x: 300, y: 740, width: 60, height: 60, name: '洗手间' });
+            mapElements.push({ type: 'kiosk', x: 520, y: 740, width: 60, height: 60, name: '问询处' });
+            mapElements.push({ type: 'kiosk', x: 740, y: 740, width: 60, height: 60, name: '商店' });
+            mapElements.push({ type: 'kiosk', x: 960, y: 740, width: 60, height: 60, name: '出口' });
 
-            for (let i = 0; i < 4; i++) {
-                mapElements.push({ type: 'seat', x: 200 + i * 120, y: 100, width: 40, height: 40 });
-                mapElements.push({ type: 'seat', x: 200 + i * 120, y: 480, width: 40, height: 40 });
+            // 更多的座椅
+            for (let i = 0; i < 8; i++) {
+                mapElements.push({ type: 'seat', x: 120 + i * 120, y: 140, width: 40, height: 40 });
+                mapElements.push({ type: 'seat', x: 120 + i * 120, y: 700, width: 40, height: 40 });
             }
         }
 
@@ -1054,8 +1085,8 @@
                 eventsHandled: 0,
                 eventsTimedOut: 0,
                 player: {
-                    x: CONFIG.CANVAS_WIDTH / 2,
-                    y: CONFIG.CANVAS_HEIGHT / 2,
+                    x: CONFIG.MAP_WIDTH / 2,
+                    y: CONFIG.MAP_HEIGHT / 2,
                     direction: 'down',
                     isMoving: false,
                     frame: 0
@@ -1065,6 +1096,10 @@
                 particles: [],
                 notifications: []
             };
+
+            // 初始化相机位置
+            camera.x = CONFIG.MAP_WIDTH / 2 - CONFIG.CANVAS_WIDTH / 2;
+            camera.y = CONFIG.MAP_HEIGHT / 2 - CONFIG.CANVAS_HEIGHT / 2;
 
             updateHUD();
             gameLoop();
@@ -1100,10 +1135,28 @@
         // 更新游戏状态
         function update() {
             updatePlayerMovement();
+            updateCamera();
             spawnEvents();
             updateEvents();
             updateParticles();
             checkInteraction();
+        }
+
+        // 更新相机位置（跟随玩家）
+        function updateCamera() {
+            const player = gameState.player;
+            
+            // 目标相机位置（让玩家居中）
+            const targetX = player.x - CONFIG.CANVAS_WIDTH / 2;
+            const targetY = player.y - CONFIG.CANVAS_HEIGHT / 2;
+            
+            // 限制相机在地图范围内
+            const clampedTargetX = Math.max(0, Math.min(targetX, CONFIG.MAP_WIDTH - CONFIG.CANVAS_WIDTH));
+            const clampedTargetY = Math.max(0, Math.min(targetY, CONFIG.MAP_HEIGHT - CONFIG.CANVAS_HEIGHT));
+            
+            // 平滑移动相机
+            camera.x += (clampedTargetX - camera.x) * camera.smoothing;
+            camera.y += (clampedTargetY - camera.y) * camera.smoothing;
         }
 
         // 更新玩家移动
@@ -1135,10 +1188,10 @@
                 const newX = player.x + dx;
                 const newY = player.y + dy;
 
-                if (newX > CONFIG.PLAYER_SIZE && newX < CONFIG.CANVAS_WIDTH - CONFIG.PLAYER_SIZE) {
+                if (newX > CONFIG.PLAYER_SIZE && newX < CONFIG.MAP_WIDTH - CONFIG.PLAYER_SIZE) {
                     player.x = newX;
                 }
-                if (newY > CONFIG.PLAYER_SIZE && newY < CONFIG.CANVAS_HEIGHT - CONFIG.PLAYER_SIZE) {
+                if (newY > CONFIG.PLAYER_SIZE && newY < CONFIG.MAP_HEIGHT - CONFIG.PLAYER_SIZE) {
                     player.y = newY;
                 }
 
@@ -1164,13 +1217,12 @@
             const type = types[Math.floor(Math.random() * types.length)];
             const eventConfig = EVENT_TYPES[type];
 
+            // 扩展的事件生成区域，适应更大的地图
             const areas = [
-                { x: 100, y: 180, w: 600, h: 60 },
-                { x: 100, y: 380, w: 600, h: 60 },
-                { x: 100, y: 80, w: 200, h: 60 },
-                { x: 500, y: 80, w: 200, h: 60 },
-                { x: 100, y: 480, w: 200, h: 60 },
-                { x: 500, y: 480, w: 200, h: 60 }
+                { x: 80, y: 260, w: 1040, h: 80 },
+                { x: 80, y: 560, w: 1040, h: 80 },
+                { x: 80, y: 80, w: 1040, h: 60 },
+                { x: 80, y: 740, w: 1040, h: 60 }
             ];
 
             const area = areas[Math.floor(Math.random() * areas.length)];
@@ -1316,18 +1368,23 @@
             ctx.fillStyle = '#0f1419';
             ctx.fillRect(0, 0, CONFIG.CANVAS_WIDTH, CONFIG.CANVAS_HEIGHT);
 
+            // 应用相机偏移
+            ctx.save();
+            ctx.translate(-camera.x, -camera.y);
+
+            // 渲染网格（使用世界坐标）
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
             ctx.lineWidth = 1;
-            for (let x = 0; x < CONFIG.CANVAS_WIDTH; x += 40) {
+            for (let x = 0; x < CONFIG.MAP_WIDTH; x += 40) {
                 ctx.beginPath();
                 ctx.moveTo(x, 0);
-                ctx.lineTo(x, CONFIG.CANVAS_HEIGHT);
+                ctx.lineTo(x, CONFIG.MAP_HEIGHT);
                 ctx.stroke();
             }
-            for (let y = 0; y < CONFIG.CANVAS_HEIGHT; y += 40) {
+            for (let y = 0; y < CONFIG.MAP_HEIGHT; y += 40) {
                 ctx.beginPath();
                 ctx.moveTo(0, y);
-                ctx.lineTo(CONFIG.CANVAS_WIDTH, y);
+                ctx.lineTo(CONFIG.MAP_WIDTH, y);
                 ctx.stroke();
             }
 
@@ -1335,6 +1392,9 @@
             renderEvents();
             renderPlayer();
             renderParticles();
+
+            // 恢复相机偏移
+            ctx.restore();
         }
 
         // 渲染地图
@@ -1802,7 +1862,7 @@
             canvasContainer.appendChild(notification);
             
             setTimeout(() => {
-                notification.style.animation = 'slideInRight 0.4s ease reverse';
+                notification.style.animation = 'slideUp 0.4s ease reverse';
                 setTimeout(() => notification.remove(), 400);
             }, 3000);
         }
