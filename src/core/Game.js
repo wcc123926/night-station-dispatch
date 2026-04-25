@@ -36,6 +36,12 @@ export class Game {
             events: [],
             eventsHandled: 0,
             eventsTimedOut: 0,
+            eventsTimedOutByType: {
+                congestion: 0,
+                malfunction: 0,
+                lostItem: 0,
+                trainArrival: 0
+            },
             keys: {},
             particles: [],
             notifications: [],
@@ -98,6 +104,12 @@ export class Game {
             events: [],
             eventsHandled: 0,
             eventsTimedOut: 0,
+            eventsTimedOutByType: {
+                congestion: 0,
+                malfunction: 0,
+                lostItem: 0,
+                trainArrival: 0
+            },
             keys: this.state.keys,
             particles: [],
             notifications: [],
@@ -261,7 +273,11 @@ export class Game {
                 this.state.safety = Math.max(0, this.state.safety - safetyPenalty);
                 this.state.eventsTimedOut++;
                 
-                const healthPenalty = Math.ceil(safetyPenalty / 3);
+                if (this.state.eventsTimedOutByType[event.type] !== undefined) {
+                    this.state.eventsTimedOutByType[event.type]++;
+                }
+                
+                const healthPenalty = Math.ceil(safetyPenalty / 2);
                 this.player.takeDamage(healthPenalty, 'eventTimeout');
                 
                 this.uiManager.showNotification(

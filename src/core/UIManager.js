@@ -22,6 +22,8 @@ export class UIManager {
             hintEventName: document.getElementById('hintEventName'),
             endReason: document.getElementById('endReason'),
             endDamageSource: document.getElementById('endDamageSource'),
+            timeoutDetails: document.getElementById('timeoutDetails'),
+            timeoutList: document.getElementById('timeoutList'),
             finalGrade: document.getElementById('finalGrade'),
             finalScore: document.getElementById('finalScore'),
             eventsHandled: document.getElementById('eventsHandled'),
@@ -295,6 +297,8 @@ export class UIManager {
                 this.elements.endDamageSource.classList.add('hidden');
             }
         }
+        
+        this.updateTimeoutDetails(gameState);
 
         let grade = 'F';
         if (gameState.score >= 200) grade = 'A';
@@ -304,6 +308,104 @@ export class UIManager {
 
         this.elements.finalGrade.textContent = grade;
         this.elements.finalGrade.className = `grade ${grade}`;
+    }
+
+    updateTimeoutDetails(gameState) {
+        if (!this.elements.timeoutDetails || !this.elements.timeoutList) return;
+        
+        const timedOutByType = gameState.eventsTimedOutByType;
+        if (!timedOutByType || gameState.eventsTimedOut === 0) {
+            this.elements.timeoutDetails.classList.add('hidden');
+            return;
+        }
+        
+        const eventTypeInfo = {
+            congestion: { name: '乘客拥堵', color: '#f59e0b', icon: '👥' },
+            malfunction: { name: '设备故障', color: '#ef4444', icon: '⚠️' },
+            lostItem: { name: '遗失物品', color: '#10b981', icon: '📦' },
+            trainArrival: { name: '列车到站', color: '#60a5fa', icon: '🚄' }
+        };
+        
+        let maxTimeoutCount = 0;
+        let mainTimeoutType = null;
+        
+        const timeoutItems = [];
+        
+        for (const [type, count] of Object.entries(timedOutByType)) {
+            if (count > 0) {
+                const info = eventTypeInfo[type] || { name: type, color: '#666', icon: '❓' };
+                const deductPerEvent = EVENT_TYPES[type]?.safetyDeduct || 0;
+                const totalDeduct = count * deductPerEvent;
+                
+                timeoutItems.push({
+                    type: type,
+                    count: count,
+                    totalDeduct: totalDeduct,
+                    ...info
+                });
+                
+                if (count > maxTimeoutCount) {
+                    maxTimeoutCount = count;
+                    mainTimeoutType = type;
+                }
+            }
+        }
+        
+        timeoutItems.sort((a, b) => b.count - a.count);
+        
+        if (timeoutItems.length === 0) {
+            this.elements.timeoutDetails.classList.add('hidden');
+            return;
+        }
+        
+        let html = '';
+        
+        if (gameState.safety <= 10 && mainTimeoutType) {
+            const mainInfo = eventTypeInfo[mainTimeoutType];
+            html += `
+                <div class="timeout-summary" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px;">
+                    <span style="color: var(--text-secondary);">主要安全值损失来源：</span>
+                    <strong style="color: ${mainInfo.color};">${mainInfo.icon} ${mainInfo.name}</strong>
+                    <span style="color: var(--text-secondary);">(${maxTimeoutCount}次)</span>
+                </div>
+            `;
+        }
+        
+        html += '<div class="timeout-items">';
+        
+        for (const item of timeoutItems) {
+            const isHighlighted = item.type === mainTimeoutType && gameState.safety <= 10;
+            html += `
+                <div class="timeout-item ${isHighlighted ? 'highlighted' : ''}" style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 6px 10px;
+                    background: ${isHighlighted ? 'rgba(239, 68, 68, 0.1)' : 'rgba(0, 0, 0, 0.2)'};
+                    border-radius: 6px;
+                    margin-bottom: 4px;
+                    ${isHighlighted ? 'border: 1px solid rgba(239, 68, 68, 0.3);' : ''}
+                ">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <span style="font-size: 16px;">${item.icon}</span>
+                        <span style="color: var(--text-primary); font-size: 12px;">${item.name}</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="color: var(--text-secondary); font-size: 11px;">
+                            安全值 -${item.totalDeduct}%
+                        </span>
+                        <span style="color: ${item.color}; font-size: 12px; font-weight: 600;">
+                            ${item.count}次
+                        </span>
+                    </div>
+                </div>
+            `;
+        }
+        
+        html += '</div>';
+        
+        this.elements.timeoutList.innerHTML = html;
+        this.elements.timeoutDetails.classList.remove('hidden');
     }
 
     getDamageSourceText(damageSource) {

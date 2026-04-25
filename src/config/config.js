@@ -29,7 +29,8 @@ export const EVENT_TYPES = {
         color: '#f59e0b',
         duration: 10,
         points: 10,
-        safetyDeduct: 15,
+        safetyDeduct: 5,
+        severity: 2,
         description: '乘客在站台上拥挤，需要疏导',
         key: 'q',
         keyDisplay: 'Q'
@@ -40,7 +41,8 @@ export const EVENT_TYPES = {
         color: '#ef4444',
         duration: 15,
         points: 20,
-        safetyDeduct: 20,
+        safetyDeduct: 6,
+        severity: 3,
         description: '自动售票机或闸机故障',
         key: 'e',
         keyDisplay: 'E'
@@ -51,7 +53,8 @@ export const EVENT_TYPES = {
         color: '#10b981',
         duration: 12,
         points: 15,
-        safetyDeduct: 10,
+        safetyDeduct: 4,
+        severity: 1,
         description: '有乘客遗失了物品',
         key: 'r',
         keyDisplay: 'R'
@@ -62,7 +65,8 @@ export const EVENT_TYPES = {
         color: '#60a5fa',
         duration: 8,
         points: 25,
-        safetyDeduct: 25,
+        safetyDeduct: 8,
+        severity: 4,
         description: '列车即将到站，需要引导乘客',
         key: 't',
         keyDisplay: 'T'
