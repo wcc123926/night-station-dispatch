@@ -64,19 +64,6 @@ export class Player {
             let newY = this.y + dy;
 
             if (collisionSystem) {
-                const collision = collisionSystem.checkCollision(
-                    newX, newY, this.size
-                );
-
-                if (collision) {
-                    if (collision.blockedX) {
-                        dx = 0;
-                    }
-                    if (collision.blockedY) {
-                        dy = 0;
-                    }
-                }
-
                 if (dx !== 0) {
                     const xCollision = collisionSystem.checkCollision(
                         this.x + dx, this.y, this.size
