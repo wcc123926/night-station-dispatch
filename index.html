@@ -49,6 +49,7 @@
         <div class="modal">
             <h1>值班结束</h1>
             <h2 id="endReason">时间耗尽</h2>
+            <div id="endDamageSource" class="damage-source hidden"></div>
             
             <div class="grade" id="finalGrade">A</div>
             
@@ -68,6 +69,10 @@
                 <div class="stat-item">
                     <h4>剩余安全值</h4>
                     <div class="stat-value safety-value" id="finalSafety">100%</div>
+                </div>
+                <div class="stat-item">
+                    <h4>剩余生命值</h4>
+                    <div class="stat-value" style="color: #ef4444;" id="finalHealth">100/100</div>
                 </div>
             </div>
 
@@ -117,6 +122,15 @@
                     <h4>🛡️ 安全值</h4>
                     <div class="value safety-value" id="safetyDisplay">100%</div>
                 </div>
+                <div class="hud-item health-hud-item">
+                    <h4>❤️ 生命值</h4>
+                    <div class="health-bar-container">
+                        <div class="health-bar" id="healthBar">
+                            <div class="health-bar-fill" id="healthBarFill" style="width: 100%;"></div>
+                        </div>
+                        <div class="health-text" id="healthDisplay">100/100</div>
+                    </div>
+                </div>
                 <div class="hud-item">
                     <h4>⏱️ 剩余时间</h4>
                     <div class="value time-value" id="timeDisplay">5:00</div>
@@ -126,6 +140,9 @@
                     <div class="value events-value" id="eventsDisplay">0</div>
                 </div>
             </div>
+            
+            <!-- 增益效果显示 -->
+            <div class="buffs-container" id="buffsContainer"></div>
 
             <!-- 游戏画布 -->
             <div class="canvas-container">

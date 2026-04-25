@@ -4,6 +4,7 @@ import { Map } from './Map.js';
 import { CollisionSystem } from './CollisionSystem.js';
 import { TrapSystem } from './TrapSystem.js';
 import { EventSystem } from './EventSystem.js';
+import { PowerupSystem } from './PowerUpSystem.js';
 import { Camera } from './Camera.js';
 import { ParticleSystem } from './ParticleSystem.js';
 import { UIManager } from './UIManager.js';
@@ -19,6 +20,7 @@ export class Game {
         this.collisionSystem = new CollisionSystem(this.map);
         this.player = new Player();
         this.eventSystem = new EventSystem(this.map, this.trapSystem);
+        this.powerupSystem = new PowerupSystem(this.map, this.trapSystem);
         this.camera = new Camera();
         this.particleSystem = new ParticleSystem();
         this.uiManager = new UIManager();
@@ -28,18 +30,23 @@ export class Game {
             isPaused: false,
             score: 0,
             safety: CONFIG.INITIAL_SAFETY,
+            health: CONFIG.INITIAL_HEALTH,
+            maxHealth: CONFIG.INITIAL_HEALTH,
             timeLeft: CONFIG.GAME_DURATION,
             events: [],
             eventsHandled: 0,
             eventsTimedOut: 0,
             keys: {},
             particles: [],
-            notifications: []
+            notifications: [],
+            activeBuffs: []
         };
 
         this.gameTimer = null;
+        this.lastFrameTime = Date.now();
         this.setupEventListeners();
         this.player.onTrapEnter = this.onTrapEnter.bind(this);
+        this.powerupSystem.onPickupAdd(this.onPowerupPickup.bind(this));
     }
 
     setupEventListeners() {
@@ -85,19 +92,24 @@ export class Game {
             isPaused: false,
             score: 0,
             safety: CONFIG.INITIAL_SAFETY,
+            health: CONFIG.INITIAL_HEALTH,
+            maxHealth: CONFIG.INITIAL_HEALTH,
             timeLeft: CONFIG.GAME_DURATION,
             events: [],
             eventsHandled: 0,
             eventsTimedOut: 0,
             keys: this.state.keys,
             particles: [],
-            notifications: []
+            notifications: [],
+            activeBuffs: []
         };
 
         this.player.reset();
         this.eventSystem.reset();
+        this.powerupSystem.reset();
         this.particleSystem.reset();
         this.camera.reset();
+        this.lastFrameTime = Date.now();
 
         this.state.events = this.eventSystem.getEvents();
 
@@ -156,6 +168,8 @@ export class Game {
             this.gameTimer = null;
         }
 
+        this.state.damageSource = this.player.getPrimaryDamageSource();
+
         this.uiManager.updateEndScreen(this.state, reason);
         this.uiManager.showScreen('end');
     }
@@ -172,21 +186,66 @@ export class Game {
     }
 
     update() {
+        const now = Date.now();
+        const deltaTime = now - this.lastFrameTime;
+        this.lastFrameTime = now;
+
         this.player.update(
             this.state.keys, 
             this.collisionSystem, 
             this.trapSystem,
-            this.state
+            this.state,
+            deltaTime
         );
+        
+        this.state.health = this.player.health;
+        this.state.activeBuffs = this.player.getActiveBuffs();
+
+        if (this.player.health <= 0) {
+            this.end('health');
+            return;
+        }
+
         this.camera.update(this.player.x, this.player.y);
         this.eventSystem.spawnEvents();
+        this.powerupSystem.spawnPowerups();
         this.state.events = this.eventSystem.getEvents();
         
-        const now = Date.now();
         this.updateEvents(now);
         this.particleSystem.update();
         this.trapSystem.update();
         this.checkInteraction();
+        this.checkPowerupPickup();
+        
+        this.uiManager.updateHUD(this.state);
+    }
+
+    checkPowerupPickup() {
+        const powerup = this.powerupSystem.checkPickup(this.player.x, this.player.y);
+        if (powerup) {
+            this.particleSystem.createParticles(
+                powerup.x, 
+                powerup.y, 
+                powerup.config.color
+            );
+        }
+    }
+
+    onPowerupPickup(powerup) {
+        this.player.applyBuff(powerup.config.effect, powerup.config);
+        
+        let message = powerup.config.description;
+        if (powerup.config.effect === 'heal') {
+            message = `生命值 +${powerup.config.value}`;
+        }
+        
+        this.uiManager.showNotification(
+            'success',
+            `获得道具: ${powerup.config.name}`,
+            message,
+            this.canvasContainer
+        );
+        this.uiManager.screenFlash('success');
     }
 
     updateEvents(now) {
@@ -198,22 +257,22 @@ export class Game {
             event.lastTick = now;
 
             if (event.timeLeft <= 0) {
-                this.state.safety -= event.config.safetyDeduct;
+                const safetyPenalty = event.config.safetyDeduct;
+                this.state.safety = Math.max(0, this.state.safety - safetyPenalty);
                 this.state.eventsTimedOut++;
+                
+                const healthPenalty = Math.ceil(safetyPenalty / 3);
+                this.player.takeDamage(healthPenalty, 'eventTimeout');
                 
                 this.uiManager.showNotification(
                     'danger',
                     `事件超时: ${event.config.name}`,
-                    `安全值 -${event.config.safetyDeduct}%`,
+                    `安全值 -${safetyPenalty}%, 生命值 -${healthPenalty}`,
                     this.canvasContainer
                 );
                 this.uiManager.screenFlash('danger');
                 
-                this.uiManager.updateHUD(this.state);
-
-                if (this.state.safety <= 0) {
-                    this.end('safety');
-                }
+                this.state.safety = Math.max(0, this.state.safety);
                 
                 return false;
             }
@@ -297,6 +356,7 @@ export class Game {
         this.map.render(this.ctx);
         this.trapSystem.render(this.ctx);
         this.eventSystem.render(this.ctx);
+        this.powerupSystem.render(this.ctx);
         this.renderPlayer();
         this.particleSystem.render(this.ctx);
 
@@ -324,6 +384,40 @@ export class Game {
         const player = this.player;
         
         this.ctx.save();
+        
+        if (player.activeBuffs.shield) {
+            const shieldGlow = this.ctx.createRadialGradient(
+                player.x, player.y, 0,
+                player.x, player.y, 45
+            );
+            shieldGlow.addColorStop(0, 'rgba(245, 158, 11, 0.3)');
+            shieldGlow.addColorStop(0.7, 'rgba(245, 158, 11, 0.1)');
+            shieldGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+            this.ctx.fillStyle = shieldGlow;
+            this.ctx.beginPath();
+            this.ctx.arc(player.x, player.y, 45, 0, Math.PI * 2);
+            this.ctx.fill();
+            
+            this.ctx.strokeStyle = 'rgba(245, 158, 11, 0.6)';
+            this.ctx.lineWidth = 2;
+            this.ctx.setLineDash([6, 4]);
+            this.ctx.stroke();
+            this.ctx.setLineDash([]);
+        }
+        
+        if (player.activeBuffs.speedBoost) {
+            const speedGlow = this.ctx.createRadialGradient(
+                player.x, player.y, 0,
+                player.x, player.y, 55
+            );
+            speedGlow.addColorStop(0, 'rgba(96, 165, 250, 0.3)');
+            speedGlow.addColorStop(0.7, 'rgba(96, 165, 250, 0.1)');
+            speedGlow.addColorStop(1, 'rgba(96, 165, 250, 0)');
+            this.ctx.fillStyle = speedGlow;
+            this.ctx.beginPath();
+            this.ctx.arc(player.x, player.y, 55, 0, Math.PI * 2);
+            this.ctx.fill();
+        }
         
         const playerGlow = this.ctx.createRadialGradient(
             player.x, player.y, 0,
@@ -358,6 +452,65 @@ export class Game {
         this.ctx.arc(player.x + 5, player.y - 3, 2, 0, Math.PI * 2);
         this.ctx.fill();
         
+        this.renderHealthBar(player);
+        
         this.ctx.restore();
+    }
+
+    renderHealthBar(player) {
+        const healthPercent = player.health / player.maxHealth;
+        const barWidth = 40;
+        const barHeight = 6;
+        const x = player.x - barWidth / 2;
+        const y = player.y - player.size / 2 - 15;
+        
+        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+        this.fillRoundedRect(x - 2, y - 2, barWidth + 4, barHeight + 4, 3);
+        
+        let healthColor = '#10b981';
+        if (healthPercent <= 0.3) {
+            healthColor = '#ef4444';
+        } else if (healthPercent <= 0.5) {
+            healthColor = '#f59e0b';
+        }
+        
+        this.ctx.fillStyle = healthColor;
+        this.fillRoundedRect(x, y, barWidth * healthPercent, barHeight, 2);
+        
+        this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+        this.ctx.lineWidth = 1;
+        this.strokeRoundedRect(x, y, barWidth, barHeight, 2);
+    }
+
+    fillRoundedRect(x, y, width, height, radius) {
+        const ctx = this.ctx;
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    strokeRoundedRect(x, y, width, height, radius) {
+        const ctx = this.ctx;
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+        ctx.stroke();
     }
 }

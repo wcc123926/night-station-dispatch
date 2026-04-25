@@ -11,6 +11,15 @@ export const CONFIG = {
     EVENT_SPAWN_INTERVAL: 4000,
     MAX_EVENTS: 6,
     INTERACTION_DISTANCE: 70,
+    INITIAL_HEALTH: 100,
+    MAINTENANCE_DAMAGE_THRESHOLD: 2000,
+    MAINTENANCE_DAMAGE_COOLDOWN: 3000,
+    MAINTENANCE_DAMAGE_AMOUNT: 5,
+    OBSTACLE_PUSH_DAMAGE_THRESHOLD: 1000,
+    OBSTACLE_PUSH_DAMAGE_AMOUNT: 1,
+    POWERUP_SPAWN_INTERVAL: 15000,
+    MAX_POWERUPS: 3,
+    POWERUP_PICKUP_DISTANCE: 40,
 };
 
 export const EVENT_TYPES = {
@@ -87,5 +96,33 @@ export const TRAP_TYPES = {
         cooldown: 4000,
         hint: '人群拥挤，行动受限！',
         icon: '👥'
+    }
+};
+
+export const POWERUP_TYPES = {
+    medkit: {
+        name: '急救包',
+        color: '#10b981',
+        icon: '🩹',
+        effect: 'heal',
+        value: 30,
+        description: '恢复30点生命值'
+    },
+    speedBoost: {
+        name: '加速鞋',
+        color: '#60a5fa',
+        icon: '👟',
+        effect: 'speedBoost',
+        value: 1.5,
+        duration: 8000,
+        description: '8秒内移动速度提升50%'
+    },
+    shield: {
+        name: '防护帽',
+        color: '#f59e0b',
+        icon: '⛑️',
+        effect: 'shield',
+        duration: 10000,
+        description: '10秒内免疫维修区伤害'
     }
 };
