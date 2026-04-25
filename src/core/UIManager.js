@@ -10,18 +10,24 @@ export class UIManager {
             screenFlash: document.getElementById('screenFlash'),
             scoreDisplay: document.getElementById('scoreDisplay'),
             safetyDisplay: document.getElementById('safetyDisplay'),
+            healthDisplay: document.getElementById('healthDisplay'),
+            healthBar: document.getElementById('healthBar'),
+            healthBarFill: document.getElementById('healthBarFill'),
             timeDisplay: document.getElementById('timeDisplay'),
             eventsDisplay: document.getElementById('eventsDisplay'),
+            buffsContainer: document.getElementById('buffsContainer'),
             eventsList: document.getElementById('eventsList'),
             interactionHint: document.getElementById('interactionHint'),
             hintKeyText: document.getElementById('hintKeyText'),
             hintEventName: document.getElementById('hintEventName'),
             endReason: document.getElementById('endReason'),
+            endDamageSource: document.getElementById('endDamageSource'),
             finalGrade: document.getElementById('finalGrade'),
             finalScore: document.getElementById('finalScore'),
             eventsHandled: document.getElementById('eventsHandled'),
             eventsTimedOut: document.getElementById('eventsTimedOut'),
             finalSafety: document.getElementById('finalSafety'),
+            finalHealth: document.getElementById('finalHealth'),
             pauseScore: document.getElementById('pauseScore'),
             pauseTime: document.getElementById('pauseTime'),
             pauseEvents: document.getElementById('pauseEvents')
@@ -70,8 +76,13 @@ export class UIManager {
     updateHUD(gameState) {
         this.elements.scoreDisplay.textContent = gameState.score;
         this.updateSafetyDisplay(gameState.safety);
+        this.updateHealthDisplay(gameState.health, gameState.maxHealth);
         this.elements.timeDisplay.textContent = this.formatTime(gameState.timeLeft);
         this.elements.eventsDisplay.textContent = gameState.events.length;
+        
+        if (gameState.activeBuffs) {
+            this.updateBuffsDisplay(gameState.activeBuffs);
+        }
     }
 
     updateSafetyDisplay(safety) {
@@ -84,6 +95,58 @@ export class UIManager {
         } else if (safety <= 50) {
             display.classList.add('warning');
         }
+    }
+
+    updateHealthDisplay(health, maxHealth) {
+        if (this.elements.healthDisplay) {
+            this.elements.healthDisplay.textContent = `${Math.floor(health)}/${maxHealth}`;
+        }
+        
+        if (this.elements.healthBarFill) {
+            const percent = health / maxHealth;
+            this.elements.healthBarFill.style.width = `${percent * 100}%`;
+            
+            this.elements.healthBarFill.classList.remove('warning', 'danger');
+            if (percent <= 0.3) {
+                this.elements.healthBarFill.classList.add('danger');
+            } else if (percent <= 0.5) {
+                this.elements.healthBarFill.classList.add('warning');
+            }
+        }
+    }
+
+    updateBuffsDisplay(buffs) {
+        if (!this.elements.buffsContainer) return;
+        
+        const buffElements = buffs.map(buff => {
+            const remainingSeconds = Math.ceil(buff.remainingTime / 1000);
+            let bgColor = '';
+            let textColor = '';
+            
+            switch (buff.type) {
+                case 'speedBoost':
+                    bgColor = 'rgba(96, 165, 250, 0.3)';
+                    textColor = '#60a5fa';
+                    break;
+                case 'shield':
+                    bgColor = 'rgba(245, 158, 11, 0.3)';
+                    textColor = '#f59e0b';
+                    break;
+                default:
+                    bgColor = 'rgba(255, 255, 255, 0.2)';
+                    textColor = '#fff';
+            }
+            
+            return `
+                <div class="buff-item" style="background: ${bgColor}; border-color: ${textColor};">
+                    <span class="buff-icon">${buff.config.icon}</span>
+                    <span class="buff-name">${buff.config.name}</span>
+                    <span class="buff-time" style="color: ${textColor};">${remainingSeconds}秒</span>
+                </div>
+            `;
+        }).join('');
+        
+        this.elements.buffsContainer.innerHTML = buffElements;
     }
 
     formatTime(seconds) {
@@ -209,7 +272,8 @@ export class UIManager {
     updateEndScreen(gameState, reason) {
         const endReasons = {
             time: '时间耗尽',
-            safety: '安全值归零'
+            safety: '安全值归零',
+            health: '生命值耗尽'
         };
         
         this.elements.endReason.textContent = endReasons[reason] || '游戏结束';
@@ -217,6 +281,20 @@ export class UIManager {
         this.elements.eventsHandled.textContent = gameState.eventsHandled;
         this.elements.eventsTimedOut.textContent = gameState.eventsTimedOut;
         this.elements.finalSafety.textContent = `${Math.floor(gameState.safety)}%`;
+        
+        if (this.elements.finalHealth) {
+            this.elements.finalHealth.textContent = `${Math.floor(gameState.health || 0)}/${gameState.maxHealth || 100}`;
+        }
+        
+        if (this.elements.endDamageSource) {
+            if (reason === 'health' && gameState.damageSource) {
+                const damageSourceText = this.getDamageSourceText(gameState.damageSource);
+                this.elements.endDamageSource.innerHTML = `<span>主要掉血来源：</span><strong>${damageSourceText}</strong> (${gameState.damageSource.amount}点伤害)`;
+                this.elements.endDamageSource.classList.remove('hidden');
+            } else {
+                this.elements.endDamageSource.classList.add('hidden');
+            }
+        }
 
         let grade = 'F';
         if (gameState.score >= 200) grade = 'A';
@@ -226,5 +304,15 @@ export class UIManager {
 
         this.elements.finalGrade.textContent = grade;
         this.elements.finalGrade.className = `grade ${grade}`;
+    }
+
+    getDamageSourceText(damageSource) {
+        const sourceMap = {
+            maintenance: '维修区域停留',
+            obstacle: '连续硬顶障碍',
+            eventTimeout: '事件超时',
+            unknown: '未知来源'
+        };
+        return sourceMap[damageSource.source] || '未知来源';
     }
 }
